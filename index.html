@@ -102,7 +102,12 @@ td.lbl,th.lbl{position:sticky;left:0;background:var(--surface2);z-index:1;min-wi
 .calwrap{overflow-x:auto}
 .dia table td{padding:2px 3px;font-size:11px;white-space:nowrap}
 .dia th.t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;padding:4px 2px;text-align:left}
-.dia td.blk{min-width:34px;text-align:center}
+.dia td.blk{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diatbl{table-layout:fixed}
+#diaTable{position:relative}
+.ahora{position:absolute;top:0;bottom:0;width:2px;background:var(--crit);pointer-events:none;z-index:2}
+.ahora span{position:absolute;top:0;left:4px;background:var(--crit);color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;white-space:nowrap}
+tr.grp td.grp{background:var(--accent-soft);color:var(--accent);text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:700;padding:5px 8px;border-left:4px solid var(--accent)}
 .legend{display:flex;flex-wrap:wrap;gap:6px}
 form.inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
 form.inline label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
@@ -193,6 +198,7 @@ body.consulta .edit-only{display:none!important}
       <button id="btnPrevWk" class="small">◀</button><button id="btnNextWk" class="small">▶</button>
       <span class="sp"></span>
       <button id="btnRegen" class="edit-only">Regenerar desde esta fecha</button>
+      <button id="btnRestaurar" class="edit-only">Restaurar semanas acordadas</button>
       <button id="btnImgWk" class="primary">Imagen para WhatsApp</button>
       <button id="btnPrintWk">Imprimir / PDF</button>
     </div>
@@ -236,7 +242,7 @@ body.consulta .edit-only{display:none!important}
   </div>
   <div class="card dia"><h2 id="diaTitle"></h2><div class="tablewrap" id="diaTable" style="margin-top:8px"></div>
     <div class="legend small" style="margin-top:8px">
-      <span class="pill a-CSV">CSV</span><span class="pill a-SE">SE</span><span class="pill a-BOX">BOX</span><span class="pill a-CCPP">CCPP</span><span class="pill a-REC">REC</span><span class="pill a-ALM">Almuerzo</span><span class="pill a-AUS">Ausencia</span><span class="pill a-EXC">Permiso</span><span class="pill a-ENF">Enfermero</span><span class="pill a-LLAM">De llamado</span><span class="pill a-FER">Feriado</span>
+      <span class="pill a-CSV">CSV</span><span class="pill a-SE">SE</span><span class="pill a-BOX">BOX</span><span class="pill a-CCPP">CCPP</span><span class="pill a-REC">REC</span><span class="pill a-ALM">Almuerzo</span><span class="pill a-AUS">Ausencia (FL, PA, LM, CAP)</span><span class="pill a-EXC">Permiso (horario personal fijo)</span><span class="pill a-LLAM">De llamado</span>
     </div>
   </div>
   <div class="grid2">
@@ -509,8 +515,8 @@ const DEFAULT_CONFIG = () => ({
 const DEFAULT_STATE = () => ({
   config: DEFAULT_CONFIG(),
   semanas: {
-    '2026-12-07': {asig:{PC1:'priscila',PC2:'chantal',PC3:'coviedo',SE:'dgallardo',BOX:'matilde',CCPP:'paula',AUX_CSV:'crivas',AUX_BOX:'moises',REC:'marisol',SEC_CCPP:''}, manual:true, nota:'Acordada por la encargada'},
-    '2026-12-14': {asig:{PC1:'dgallardo',PC2:'paula',PC3:'matilde',SE:'coviedo',BOX:'priscila',CCPP:'chantal',AUX_CSV:'moises',AUX_BOX:'crivas',REC:'marisol',SEC_CCPP:''}, manual:true, nota:'Definida por la encargada'},
+    '2026-12-07': {asig:{PC1:'priscila',PC2:'chantal',PC3:'coviedo',SE:'dgallardo',BOX:'matilde',CCPP:'paula',AUX_CSV:'crivas',AUX_BOX:'moises',REC:'marisol',SEC_CCPP:''}, manual:true, fija:true, nota:'Acordada por la encargada'},
+    '2026-12-14': {asig:{PC1:'dgallardo',PC2:'paula',PC3:'matilde',SE:'coviedo',BOX:'priscila',CCPP:'chantal',AUX_CSV:'moises',AUX_BOX:'crivas',REC:'marisol',SEC_CCPP:''}, manual:true, fija:true, nota:'Definida por la encargada'},
   },
   ausencias: [],
   excepciones: [
@@ -721,6 +727,12 @@ function generarSemana(mon, opts={}){
     const cand = libres.find(p=>p.id!==prevP) || libres[0]; if (cand){ asig[pu]=cand.id; libres.splice(libres.indexOf(cand),1);} else asig[pu]=''; }
   return {asig, manual:false};
 }
+function restaurarAcordadas(){
+  const d=DEFAULT_STATE().semanas; for (const [k,v] of Object.entries(d)) S.semanas[k]=JSON.parse(JSON.stringify(v));
+  const keys=semanasOrdenadas().filter(k=>k>'2026-12-14'); for (const k of keys) delete S.semanas[k];
+  S.cambios.unshift({fecha:todayISO(),semana:'2026-12-07',texto:'Semanas del 7 y 14 de diciembre restauradas a lo acordado; semanas siguientes recalculadas'});
+  save(); renderSemanas(); toast('Semanas acordadas restauradas');
+}
 function asegurarSemanas(hastaMon){
   let k=C().inicio; const keys=semanasOrdenadas(); if (keys.length) { const last=keys[keys.length-1]; if (last>=k) k=addDays(last,7); }
   let guard=0;
@@ -728,7 +740,7 @@ function asegurarSemanas(hastaMon){
 }
 function regenerarDesde(mon, incluirManuales=false){
   const keys=semanasOrdenadas().filter(k=>k>=mon);
-  for (const k of keys){ if (S.semanas[k].manual && !incluirManuales) continue; delete S.semanas[k]; }
+  for (const k of keys){ if (S.semanas[k].fija) continue; if (S.semanas[k].manual && !incluirManuales) continue; delete S.semanas[k]; }
   const last=semanasOrdenadas().slice(-1)[0]||mon; const hasta = keys.length? keys[keys.length-1] : mon;
   // regenerar en orden, respetando manuales existentes
   let k=mon; let guard=0;
@@ -751,7 +763,7 @@ function grillaDia(f){
   for (const p of personasOrden){
     const cells=base();
     if (d===0||d===6){ pushRow(p,null,cells); continue; }
-    if (fer){ for (let i=0;i<NB;i++) cells[i]={t:'fer',area:'FER',label:fer.icono}; pushRow(p,null,cells); continue; }
+    if (fer){ for (let i=0;i<NB;i++) cells[i]={t:'fer',area:'FER',label:fer.icono+' Feriado · '+fer.nombre}; pushRow(p,null,cells); continue; }
     const aus=ausenciaEn(p.id,f);
     if (aus){ for (let i=0;i<NB;i++) cells[i]={t:'aus',area:'AUS',label:aus.sigla}; pushRow(p,puestoDePersona(p.id),cells); continue; }
     if (p.tipo==='ENF'){
@@ -890,7 +902,7 @@ function renderSemanas(){
   thead.append(tr); tbl.append(thead); const tb=el('tbody');
   const groups=[['TENS','TENS'],['AUX','Auxiliares'],['SEC','Secretarias']];
   for (const [rol,lab] of groups){
-    tb.append(el('tr',{},el('td',{class:'lbl',colspan:weeks.length+1,style:'background:var(--surface2)'},lab)));
+    tb.append(el('tr',{class:'grp'},el('td',{class:'lbl grp',colspan:weeks.length+1},lab)));
     for (const pu of puestosRol(rol)){
       const r=el('tr',{},el('td',{class:'lbl'},el('span',{class:'pill a-'+pu.area},pu.id.replace('AUX_','').replace('SEC_','')),' ',el('span',{class:'small'},pu.nombre.split('·')[0].trim())));
       for (const w of weeks){ const ws=S.semanas[w]; const per=ws?.asig[pu.id]||'';
@@ -1053,18 +1065,19 @@ function renderDia(){
   const g=grillaDia(diaCur); const fer=g.feriado;
   $('#diaTitle').textContent = `${fmtD(diaCur)} ${fromISO(diaCur).getFullYear()}` + (fer?` · ${fer.icono} ${fer.nombre}`:'') + (g.semana?'':' · sin rotación');
   const verEnf=$('#diaVerEnf').checked, verSec=$('#diaVerSec').checked;
-  const tbl=el('table'); const tr=el('tr',{},el('th',{class:'lbl'},'Persona'),el('th',{},'Puesto'));
+  const tbl=el('table',{class:'diatbl',style:'width:'+(150+72+NB*46)+'px'}); const cg=el('colgroup',{},el('col',{style:'width:150px'}),el('col',{style:'width:72px'})); for (let i=0;i<NB;i++) cg.append(el('col',{style:'width:46px'})); tbl.append(cg);
+  const tr=el('tr',{},el('th',{class:'lbl'},'Persona'),el('th',{},'Puesto'));
   for (let i=0;i<NB;i++) tr.append(el('th',{class:'t'},blkLabel(i)));
   tbl.append(el('thead',{},tr)); const tb=el('tbody');
   let lastTipo=null;
   for (const r of g.rows){ const p=persona(r.persona); if (p.tipo==='ENF'&&!verEnf) continue; if (p.tipo==='SEC'&&!verSec) continue;
-    if (p.tipo!==lastTipo){ tb.append(el('tr',{},el('td',{class:'lbl',colspan:NB+2,style:'background:var(--surface2)'},{TENS:'TENS',REEMP:'Reemplazos',AUX:'Auxiliares',ENF:'Enfermeros',SEC:'Secretarias'}[p.tipo]))); lastTipo=p.tipo; }
+    if (p.tipo!==lastTipo){ tb.append(el('tr',{class:'grp'},el('td',{class:'lbl grp',colspan:NB+2},{TENS:'TENS',REEMP:'Reemplazos',AUX:'Auxiliares',ENF:'EU (enfermeros)',SEC:'Secretarias'}[p.tipo]))); lastTipo=p.tipo; }
     const row=el('tr',{},el('td',{class:'lbl'},p.corto,p.grupo?el('span',{class:'badge',style:'margin-left:4px'},p.grupo):null),el('td',{},r.puesto?el('span',{class:'pill a-'+areaDe(r.puesto)},r.puesto.replace('AUX_','').replace('SEC_','')):el('span',{class:'muted small'},p.tipo==='ENF'?'fijo':'—')));
     let i=0; while (i<NB){ const c=r.cells[i]; let j=i+1; while (j<NB && r.cells[j].t===c.t && r.cells[j].label===c.label && r.cells[j].area===c.area) j++;
       const cls='blk a-'+(c.area||'none'); const lab = c.t==='none'?'': (c.t==='fer'? c.label : (c.t==='enf'||c.t==='llamado') ? c.label.replace(/GESTIÓN DE CASOS?/i,'Gestión').replace(/ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA/i,'Box · medicamentos').replace(/Reunión Técnica Administrativa/i,'Reunión técnica').slice(0,22) : c.label);
       row.append(el('td',{class:cls,colspan:j-i,title:c.label},lab)); i=j; }
     tb.append(row); }
-  tbl.append(tb); $('#diaTable').innerHTML=''; $('#diaTable').append(tbl);
+  tbl.append(tb); $('#diaTable').innerHTML=''; $('#diaTable').append(tbl); dibujarHoraActual();
   // cobertura
   const cov=coberturaDia(g); const t2=el('table'); const h=el('tr',{},el('th',{},'Bloque')); for (let i=0;i<NB;i++) h.append(el('th',{class:'t'},blkLabel(i))); t2.append(el('thead',{},h)); const b2=el('tbody');
   for (const a of ['CSV','SE','BOX','CCPP']){ const row=el('tr',{},el('td',{},el('span',{class:'pill a-'+a},a))); for (let i=0;i<NB;i++){ const v=cov[i][a]; const R=C().reglas; let bad=false; if (!fer&&g.semana&&dow(diaCur)>=1&&dow(diaCur)<=5){ if (a==='CSV') bad = i<blkIdx('13:00') ? v<R.minCSVManana : v<R.minCSVTarde; if (a==='BOX') bad=R.boxSiempreTens&&v<1; if (a==='CCPP') bad=cov[i].CCPP<1; } row.append(el('td',{class:'blk',style:bad?'background:var(--crit-bg);color:var(--crit);font-weight:700':''},v)); } b2.append(row); }
@@ -1072,6 +1085,12 @@ function renderDia(){
   alertsInto($('#diaAlerts'), alertasDia(g));
 }
 
+function dibujarHoraActual(){
+  const wrap=$('#diaTable'); const old=wrap.querySelector('.ahora'); if (old) old.remove();
+  if (diaCur!==todayISO()) return; const d=new Date(); const m=d.getHours()*60+d.getMinutes(); if (m<B0||m>B1) return;
+  const x=150+72+((m-B0)/30)*46; const line=el('div',{class:'ahora',style:`left:${x}px`},el('span',{},'ahora '+pad(d.getHours())+':'+pad(d.getMinutes()))); wrap.append(line);
+}
+setInterval(()=>{ if (view==='dia') dibujarHoraActual(); },60000);
 /* ===================== Vista Ausencias ===================== */
 function fillPersonSelect(sel, tipos, incluirInactivas=false){ sel.innerHTML=''; for (const p of C().personas){ if (!tipos.includes(p.tipo)) continue; if (!p.activo&&!incluirInactivas) continue; sel.append(el('option',{value:p.id},`${p.nombre} (${p.tipo})`)); } }
 function renderAusencias(){
@@ -1259,6 +1278,7 @@ function bind(){
   $('#wkCount').addEventListener('change',renderSemanas);
   $('#btnPrevWk').addEventListener('click',()=>{wkFrom=addDays(wkFrom,-7);renderSemanas();});
   $('#btnNextWk').addEventListener('click',()=>{wkFrom=addDays(wkFrom,7);renderSemanas();});
+  $('#btnRestaurar').addEventListener('click',()=>{ const box=$('#wkAlerts'); box.innerHTML=''; box.append(el('div',{class:'confirm'},el('span',{},'Se vuelven a cargar las semanas del 7 y 14 de diciembre tal como se acordaron y se recalculan las siguientes (se pierden ediciones manuales posteriores). ¿Confirmar?'),el('button',{class:'small primary',onclick:restaurarAcordadas},'Sí, restaurar'),el('button',{class:'small',onclick:renderSemanas},'Cancelar'))); });
   $('#btnRegen').addEventListener('click',()=>{ const box=$('#wkAlerts'); box.innerHTML=''; box.append(el('div',{class:'confirm'},el('span',{},`Regenerar desde ${fmtWeek(wkFrom)}. ¿Incluir también las semanas editadas a mano?`),el('button',{class:'small',onclick:()=>{regenerarDesde(wkFrom,false);save();renderSemanas();toast('Regenerado (se respetaron las editadas)');}},'Solo automáticas'),el('button',{class:'small danger',onclick:()=>{regenerarDesde(wkFrom,true);save();renderSemanas();toast('Regenerado todo');}},'Todas'),el('button',{class:'small',onclick:renderSemanas},'Cancelar'))); });
   for (const id of ['#btnPrintWk','#btnPrintMes','#btnPrintDia']) $(id).addEventListener('click',()=>{ try{ window.print(); }catch(e){} });
   $('#btnImgMes').addEventListener('click',compartirImagenMes);
