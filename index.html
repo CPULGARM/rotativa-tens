@@ -159,7 +159,7 @@ body.consulta .edit-only{display:none!important}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <div class="brand"><h1>Rotativa TENS</h1><span class="sub">Policlínico · rotación semanal por puesto</span><span class="sp" style="flex:1"></span><span id="ghEstado" class="pill a-SE" hidden style="cursor:pointer" title="Hay cambios que el equipo todavía no ve"><button id="ghEstadoBtn" class="small" style="background:none;border:0;padding:0;color:inherit;font-weight:600">Cambios sin guardar en GitHub</button></span><span id="saveState" class="small muted">Guardado en este navegador</span></div>
+  <div class="brand"><h1>Rotativa TENS</h1><span class="sub">Policlínico · rotación semanal por puesto</span><span class="sp" style="flex:1"></span><span id="ghEstado" class="pill a-SE" hidden title="Hay cambios que el equipo todavía no ve">Cambios sin guardar</span><button id="ghEstadoBtn" class="primary small edit-only">Guardar</button><span id="saveState" class="small muted"></span></div>
   <nav class="tabs" id="tabs">
     <button data-v="semanas" class="active">Semanas</button>
     <button data-v="mes">Mes</button>
@@ -167,11 +167,12 @@ body.consulta .edit-only{display:none!important}
     <button data-v="consultas">Consultas</button>
     <button data-v="ausencias" class="edit-only">Ausencias y cambios</button>
     <button data-v="config" class="edit-only">Configuración</button>
-    <button data-v="datos" class="edit-only">Respaldo y publicación</button>
+    <button data-v="datos" class="edit-only">Guardado</button>
   </nav>
 </div></header>
 <main>
 <div id="modoBanner" class="alert info noprint" hidden style="margin-bottom:12px"></div>
+<div id="saveConfirm" class="confirm noprint" hidden style="margin-bottom:12px"><span>Se guardará la rotación en GitHub y el equipo verá esta versión de inmediato. ¿Confirmar?</span><button id="saveYes" class="primary small">Sí, guardar</button><button id="saveNo" class="small">Cancelar</button></div>
 
 <!-- ===== CONSULTAS ===== -->
 <section class="view" id="v-consultas" hidden>
@@ -369,20 +370,11 @@ body.consulta .edit-only{display:none!important}
 
 <!-- ===== DATOS ===== -->
 <section class="view" id="v-datos" hidden>
-  <div class="grid2">
-    <div class="card">
-      <h2>Respaldo</h2>
-      <p class="small muted">Todo se guarda automáticamente en este navegador. Para cambiar de equipo o guardar una copia, exporta el respaldo (JSON) y luego impórtalo en el otro dispositivo.</p>
-      <div class="alert" style="margin-top:8px"><span><strong>Si usas Safari:</strong> Safari borra los datos guardados de una página cuando pasan 7 días sin abrirla. Para no perder la rotación: en iPhone/iPad agrega la página a la pantalla de inicio (Compartir → “Agregar a inicio”) y ábrela desde ahí; en Mac usa Chrome o exporta el respaldo cada vez que termines de planificar. El archivo <code>datos.json</code> publicado también sirve como respaldo: se puede importar aquí.</span></div>
-      <div class="row" style="margin-top:10px"><button id="btnExport" class="primary">Descargar respaldo JSON</button><button id="btnCopyJson">Copiar JSON</button></div>
-      <h3 style="margin-top:14px">Importar</h3>
-      <div class="row" style="margin-top:6px"><input type="file" id="impFile" accept="application/json,.json"><button id="btnImportTxt">Importar desde el texto de abajo</button></div>
-      <textarea id="jsonBox" placeholder="Pega aquí un respaldo JSON para importarlo, o usa “Copiar JSON” para copiar el actual." style="margin-top:8px"></textarea>
-      <div id="impMsg" class="small" style="margin-top:6px"></div>
-    </div>
-    <div class="card">
-      <h2>Guardar en GitHub (la libreta compartida)</h2>
-      <p class="small muted">La rotación se guarda en el repositorio de GitHub donde está esta página. Así la ves igual desde cualquier aparato, el equipo ve siempre la última versión y cada guardado queda en el historial.</p>
+  <div class="card">
+    <h2>Guardar en GitHub</h2>
+    <p class="small muted">La rotación se guarda en el repositorio de GitHub donde está esta página. Así la ves igual desde cualquier aparato, el equipo ve siempre la última versión y cada guardado queda en el historial. El botón <strong>Guardar</strong> está siempre arriba, en el encabezado.</p>
+    <div class="row" style="margin-top:10px"><button id="btnGhSave" class="primary">Guardar en GitHub ahora</button><button id="btnGhLoad">Cargar la versión de GitHub</button><span id="ghMsg" class="small"></span></div>
+    <details style="margin-top:12px"><summary>Conexión con GitHub (se configura una vez)</summary>
       <form class="inline" id="fGh" style="margin-top:8px">
         <label>Usuario de GitHub <input name="owner" id="ghOwner" placeholder="cpulgarm"></label>
         <label>Repositorio <input name="repo" id="ghRepo" placeholder="rotativa-tens"></label>
@@ -390,28 +382,37 @@ body.consulta .edit-only{display:none!important}
         <label>Clave (token) <input name="token" id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off"></label>
         <button type="submit">Guardar configuración</button>
       </form>
-      <div class="row" style="margin-top:10px"><button id="btnGhSave" class="primary">Guardar en GitHub</button><button id="btnGhLoad">Cargar desde GitHub</button><span id="ghMsg" class="small"></span></div>
       <p class="small muted" style="margin-top:8px">La clave se guarda solo en este navegador y nunca se publica. Se crea en GitHub → Settings → Developer settings → Fine-grained tokens, con acceso solo a este repositorio y permiso <em>Contents: Read and write</em>.</p>
-    </div>
-    <div class="card">
-      <h2>Publicar a mano (alternativa)</h2>
-      <p class="small muted">Para que las TENS, auxiliares y enfermeros consulten su rotación desde su celular, la página publicada necesita una copia de tus datos. Descarga <code>datos.json</code> y súbelo a la misma carpeta donde está la página (GitHub o Netlify). Cada vez que cambies algo, repite estos dos pasos.</p>
-      <div class="row" style="margin-top:10px"><button id="btnPublicar" class="primary">Descargar datos.json para publicar</button></div>
-      <p class="small" id="pubInfo" style="margin-top:8px"></p>
-      <p class="small muted" style="margin-top:8px">El equipo entra con el mismo link más <code>#consulta</code> al final (por ejemplo <code>…/rotativa-tens/#consulta</code>): ve Semanas, Mes, Día y Consultas, sin poder editar.</p>
-      <h3 style="margin-top:14px">Compartir en PDF</h3>
-      <p class="small muted">Abre la vista Mes o Semanas y usa “Imprimir / PDF” (en el celular, “Guardar como PDF”). La vista “Una persona” del mes sirve para enviar a cada TENS su rotación.</p>
-      <div class="row" style="margin-top:10px"><button id="btnCsv">Descargar CSV de las semanas en pantalla</button></div>
-      <h3 style="margin-top:14px">Dejar este aparato en modo consulta</h3>
-      <p class="small muted">Borra la copia local y la clave de este navegador; la rotación guardada en GitHub no se toca. Útil si editaste desde un aparato prestado.</p>
-      <div class="row" style="margin-top:6px"><button id="btnSalirEdicion">Salir del modo edición en este aparato</button></div>
-      <h3 style="margin-top:14px">Borrar todo</h3>
-      <p class="small muted">Elimina la rotación, ausencias y configuración de este navegador y vuelve a los datos iniciales.</p>
-      <div class="row" style="margin-top:6px"><button id="btnResetAsk" class="danger">Restablecer datos iniciales</button></div>
-      <div id="resetConfirm" class="confirm" hidden style="margin-top:8px"><span>¿Seguro? Esto no se puede deshacer.</span><button id="btnResetYes" class="danger">Sí, borrar</button><button id="btnResetNo">Cancelar</button></div>
-    </div>
+    </details>
   </div>
-  <div class="card"><h3>Acerca de</h3><p class="small muted" style="margin-top:6px">Rotativa TENS v1 · archivo único sin servidor. Los datos nunca salen de este navegador salvo que exportes un respaldo.</p></div>
+  <div class="card">
+    <h2>Este aparato</h2>
+    <p class="small muted">Deja este navegador en modo consulta: borra la copia local y la clave. La rotación guardada en GitHub no se toca. Útil si editaste desde un aparato prestado.</p>
+    <div class="row" style="margin-top:6px"><button id="btnSalirEdicion">Salir del modo edición en este aparato</button></div>
+  </div>
+  <details class="card"><summary>Opciones avanzadas (solo si GitHub no está disponible)</summary>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>Respaldo manual</h3>
+        <p class="small muted">Copia completa de la rotación en un archivo, para guardarla aparte o llevarla a otro aparato sin GitHub.</p>
+        <div class="row" style="margin-top:8px"><button id="btnExport">Descargar respaldo JSON</button><button id="btnCopyJson">Copiar JSON</button></div>
+        <div class="row" style="margin-top:8px"><input type="file" id="impFile" accept="application/json,.json"><button id="btnImportTxt">Importar desde el texto de abajo</button></div>
+        <textarea id="jsonBox" placeholder="Pega aquí un respaldo JSON para importarlo." style="margin-top:8px"></textarea>
+        <div id="impMsg" class="small" style="margin-top:6px"></div>
+      </div>
+      <div>
+        <h3>Publicar a mano</h3>
+        <p class="small muted">Si no puedes guardar en GitHub desde la app, descarga <code>datos.json</code> y súbelo al repositorio junto a la página.</p>
+        <div class="row" style="margin-top:8px"><button id="btnPublicar">Descargar datos.json</button><button id="btnCsv">Descargar CSV de las semanas en pantalla</button></div>
+        <p class="small" id="pubInfo" style="margin-top:8px"></p>
+        <h3 style="margin-top:14px">Borrar todo</h3>
+        <p class="small muted">Elimina la rotación, ausencias y configuración de este navegador y vuelve a los datos iniciales. No borra lo guardado en GitHub.</p>
+        <div class="row" style="margin-top:6px"><button id="btnResetAsk" class="danger">Restablecer datos iniciales</button></div>
+        <div id="resetConfirm" class="confirm" hidden style="margin-top:8px"><span>¿Seguro? Esto no se puede deshacer.</span><button id="btnResetYes" class="danger">Sí, borrar</button><button id="btnResetNo">Cancelar</button></div>
+      </div>
+    </div>
+  </details>
+  <div class="card"><h3>Acerca de</h3><p class="small muted" style="margin-top:6px">Rotativa TENS · archivo único sin servidor. Los datos se guardan en este navegador y, al presionar Guardar, en el repositorio de GitHub.</p></div>
 </section>
 </main>
 <div class="toast" id="toast"></div>
@@ -575,7 +576,7 @@ async function ghLeer(){ // devuelve {data, sha} o null
 }
 async function ghGuardar(){
   const g=ghCfg(); const t=ghToken(); const msg=$('#ghMsg');
-  if (!t){ msg.textContent='Falta la clave (token) de GitHub.'; msg.style.color='var(--crit)'; return; }
+  if (!t){ msg.textContent='Falta la clave (token) de GitHub.'; msg.style.color='var(--crit)'; toast('Falta la clave de GitHub'); return; }
   msg.textContent='Guardando…'; msg.style.color='var(--muted)';
   try{
     let sha=null; try{ const cur=await ghLeer(); sha=cur&&cur.sha; }catch(e){}
@@ -583,7 +584,7 @@ async function ghGuardar(){
     const r=await fetch(ghUrl().split('?')[0],{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
     if (!r.ok){ const e=await r.json().catch(()=>({})); throw new Error((e.message||('GitHub respondió '+r.status))); }
     S.ghGuardadoEl=S.publicadoEl; S.modificadoEl=S.ghGuardadoEl; save(true); msg.textContent='Guardado en GitHub '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'. El equipo ya ve esta versión.'; msg.style.color='var(--ok)'; toast('Guardado en GitHub'); actualizarEstadoGh();
-  }catch(e){ msg.textContent='No se pudo guardar: '+e.message; msg.style.color='var(--crit)'; }
+  }catch(e){ msg.textContent='No se pudo guardar: '+e.message; msg.style.color='var(--crit)'; toast('No se pudo guardar en GitHub: '+e.message); }
 }
 async function ghCargar(){
   const msg=$('#ghMsg'); msg.textContent='Cargando…'; msg.style.color='var(--muted)';
@@ -593,7 +594,7 @@ async function ghCargar(){
     msg.textContent='Cargado desde GitHub (versión del '+(S.publicadoEl?new Date(S.publicadoEl).toLocaleString('es-CL'):'—')+').'; msg.style.color='var(--ok)'; toast('Cargado desde GitHub'); actualizarEstadoGh(); render();
   }catch(e){ msg.textContent='No se pudo cargar: '+e.message; msg.style.color='var(--crit)'; }
 }
-function actualizarEstadoGh(){ const b=$('#ghEstado'); if (!b) return; if (MODE==='consulta'){ b.hidden=true; return; } const pend = S.modificadoEl && (!S.ghGuardadoEl || S.modificadoEl>S.ghGuardadoEl); b.hidden=!pend; }
+function actualizarEstadoGh(){ const b=$('#ghEstado'); if (!b) return; if (MODE==='consulta'){ b.hidden=true; return; } const pend = S.modificadoEl && (!S.ghGuardadoEl || S.modificadoEl>S.ghGuardadoEl); b.hidden=!pend; const st=$('#saveState'); if (st) st.textContent = S.ghGuardadoEl ? 'Guardado en GitHub '+new Date(S.ghGuardadoEl).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : 'Aún no guardado en GitHub'; }
 let MODE='edicion'; // 'edicion' | 'consulta'
 let saveTimer;
 function save(quiet=false){
@@ -601,7 +602,7 @@ function save(quiet=false){
   if (!quiet) S.modificadoEl=new Date().toISOString();
   clearTimeout(saveTimer); try{ actualizarEstadoGh(); }catch(e){}
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); $('#saveState').textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); }
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch(e) { $('#saveState').textContent = 'No se pudo guardar en este navegador'; }
   }, 150);
 }
@@ -1293,7 +1294,9 @@ function bind(){
   $('#qPersona').addEventListener('change',()=>{ try{ localStorage.setItem(KEY+'_yo',$('#qPersona').value||''); }catch(e){} });
   $('#fGh').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); S.config.github={owner:(f.get('owner')||'').trim(),repo:(f.get('repo')||'').trim(),branch:(f.get('branch')||'main').trim()||'main',path:'datos.json'}; try{ localStorage.setItem(GH_TOKEN_KEY,(f.get('token')||'').trim()); }catch(e){} save(true); toast('Configuración de GitHub guardada'); });
   $('#btnGhSave').addEventListener('click',ghGuardar); $('#btnGhLoad').addEventListener('click',ghCargar);
-  $('#ghEstadoBtn').addEventListener('click',()=>{ showView('datos'); ghGuardar(); });
+  $('#ghEstadoBtn').addEventListener('click',()=>{ if (!ghToken()){ showView('datos'); toast('Primero configura la conexión con GitHub (clave).'); $('#fGh').closest('details').open=true; return; } $('#saveConfirm').hidden=false; window.scrollTo({top:0,behavior:'smooth'}); });
+  $('#saveNo').addEventListener('click',()=>{ $('#saveConfirm').hidden=true; });
+  $('#saveYes').addEventListener('click',async()=>{ $('#saveConfirm').hidden=true; await ghGuardar(); });
   $('#btnPublicar').addEventListener('click',()=>{ S.publicadoEl=new Date().toISOString(); save(); const txt=JSON.stringify(S); $('#jsonBox').value=txt; try{ const a=document.createElement('a'); a.href='data:application/json;charset=utf-8,'+encodeURIComponent(txt); a.download='datos.json'; document.body.append(a); a.click(); a.remove(); }catch(e){} renderDatos(); toast('datos.json generado. Súbelo junto a la página.'); });
   window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (VIEWS.includes(h) && h!==view) showView(h); });
 }
