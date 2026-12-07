@@ -150,12 +150,16 @@ body.consulta .edit-only{display:none!important}
   .dia table td{font-size:8.5px;padding:1px 2px}
   .dia th.t{font-size:9px}
   section.view[hidden]{display:none}
+  .toast{display:none!important}
 }
+@media print and (orientation:portrait){ main{zoom:.68} }
+.imgout{margin-top:10px}
+.imgout img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <div class="brand"><h1>Rotativa TENS</h1><span class="sub">Policlínico · rotación semanal por puesto</span><span class="sp" style="flex:1"></span><span id="saveState" class="small muted">Guardado en este navegador</span></div>
+  <div class="brand"><h1>Rotativa TENS</h1><span class="sub">Policlínico · rotación semanal por puesto</span><span class="sp" style="flex:1"></span><span id="ghEstado" class="pill a-SE" hidden style="cursor:pointer" title="Hay cambios que el equipo todavía no ve"><button id="ghEstadoBtn" class="small" style="background:none;border:0;padding:0;color:inherit;font-weight:600">Cambios sin guardar en GitHub</button></span><span id="saveState" class="small muted">Guardado en este navegador</span></div>
   <nav class="tabs" id="tabs">
     <button data-v="semanas" class="active">Semanas</button>
     <button data-v="mes">Mes</button>
@@ -207,8 +211,10 @@ body.consulta .edit-only{display:none!important}
       <label>Ver <select id="mesModo"><option value="puestos">Todos los puestos</option><option value="persona">Una persona</option></select></label>
       <select id="mesPersona" hidden></select>
       <span class="sp"></span>
+      <button id="btnImgMes" class="primary">Imagen para WhatsApp</button>
       <button id="btnPrintMes">Imprimir / PDF</button>
     </div>
+    <div id="imgOut" class="imgout noprint" hidden></div>
   </div>
   <div class="card"><h2 id="mesH2"></h2><div class="calwrap"><div class="cal" id="mesCal"></div></div></div>
   <div class="card alertcard"><h3>Alertas del mes</h3><div class="alerts" id="mesAlerts" style="margin-top:8px"></div></div>
@@ -252,14 +258,15 @@ body.consulta .edit-only{display:none!important}
     <div class="tablewrap" id="ausList" style="margin-top:10px"></div>
   </div>
   <div class="card">
-    <h2>Horarios personales fijos (excepciones)</h2>
-    <p class="small muted">Por ejemplo: sale los miércoles a las 15:30. Se repiten cada semana o se aplican a una fecha.</p>
+    <h2>Horarios personales fijos (permisos)</h2>
+    <p class="small muted">Dos casos: <strong>horario reducido</strong> (ese día entra o sale a otra hora, por ejemplo sale a las 15:30) o <strong>se ausenta un rato</strong> dentro de la jornada (por ejemplo una hora de 10:00 a 11:00). Se repite cada semana o aplica a una fecha.</p>
     <form class="inline" id="fExc" style="margin-top:8px">
       <label>Persona <select name="persona" id="excPersona"></select></label>
-      <label>Día <select name="dia"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="f">Solo una fecha</option></select></label>
+      <label>Caso <select name="tipo" id="excTipo"><option value="horario">Horario reducido</option><option value="ausencia">Se ausenta un rato</option></select></label>
+      <label>Día <select name="dia"><option value="1">Cada lunes</option><option value="2">Cada martes</option><option value="3">Cada miércoles</option><option value="4">Cada jueves</option><option value="5">Cada viernes</option><option value="f">Solo una fecha</option></select></label>
       <label>Fecha (si aplica) <input type="date" name="fecha"></label>
-      <label>Desde <input type="time" name="desde" value="15:30" required></label>
-      <label>Hasta <input type="time" name="hasta" value="17:00" required></label>
+      <label id="excLblDesde">Entra a las <input type="time" name="desde" value="08:00" required></label>
+      <label id="excLblHasta">Sale a las <input type="time" name="hasta" value="15:30" required></label>
       <label>Motivo <input name="motivo" placeholder="Permiso"></label>
       <button class="primary" type="submit">Agregar</button>
     </form>
@@ -372,7 +379,20 @@ body.consulta .edit-only{display:none!important}
       <div id="impMsg" class="small" style="margin-top:6px"></div>
     </div>
     <div class="card">
-      <h2>Publicar para el equipo</h2>
+      <h2>Guardar en GitHub (la libreta compartida)</h2>
+      <p class="small muted">La rotación se guarda en el repositorio de GitHub donde está esta página. Así la ves igual desde cualquier aparato, el equipo ve siempre la última versión y cada guardado queda en el historial.</p>
+      <form class="inline" id="fGh" style="margin-top:8px">
+        <label>Usuario de GitHub <input name="owner" id="ghOwner" placeholder="cpulgarm"></label>
+        <label>Repositorio <input name="repo" id="ghRepo" placeholder="rotativa-tens"></label>
+        <label>Rama <input name="branch" id="ghBranch" placeholder="main"></label>
+        <label>Clave (token) <input name="token" id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+        <button type="submit">Guardar configuración</button>
+      </form>
+      <div class="row" style="margin-top:10px"><button id="btnGhSave" class="primary">Guardar en GitHub</button><button id="btnGhLoad">Cargar desde GitHub</button><span id="ghMsg" class="small"></span></div>
+      <p class="small muted" style="margin-top:8px">La clave se guarda solo en este navegador y nunca se publica. Se crea en GitHub → Settings → Developer settings → Fine-grained tokens, con acceso solo a este repositorio y permiso <em>Contents: Read and write</em>.</p>
+    </div>
+    <div class="card">
+      <h2>Publicar a mano (alternativa)</h2>
       <p class="small muted">Para que las TENS, auxiliares y enfermeros consulten su rotación desde su celular, la página publicada necesita una copia de tus datos. Descarga <code>datos.json</code> y súbelo a la misma carpeta donde está la página (GitHub o Netlify). Cada vez que cambies algo, repite estos dos pasos.</p>
       <div class="row" style="margin-top:10px"><button id="btnPublicar" class="primary">Descargar datos.json para publicar</button></div>
       <p class="small" id="pubInfo" style="margin-top:8px"></p>
@@ -380,6 +400,9 @@ body.consulta .edit-only{display:none!important}
       <h3 style="margin-top:14px">Compartir en PDF</h3>
       <p class="small muted">Abre la vista Mes o Semanas y usa “Imprimir / PDF” (en el celular, “Guardar como PDF”). La vista “Una persona” del mes sirve para enviar a cada TENS su rotación.</p>
       <div class="row" style="margin-top:10px"><button id="btnCsv">Descargar CSV de las semanas en pantalla</button></div>
+      <h3 style="margin-top:14px">Dejar este aparato en modo consulta</h3>
+      <p class="small muted">Borra la copia local y la clave de este navegador; la rotación guardada en GitHub no se toca. Útil si editaste desde un aparato prestado.</p>
+      <div class="row" style="margin-top:6px"><button id="btnSalirEdicion">Salir del modo edición en este aparato</button></div>
       <h3 style="margin-top:14px">Borrar todo</h3>
       <p class="small muted">Elimina la rotación, ausencias y configuración de este navegador y vuelve a los datos iniciales.</p>
       <div class="row" style="margin-top:6px"><button id="btnResetAsk" class="danger">Restablecer datos iniciales</button></div>
@@ -476,6 +499,8 @@ const DEFAULT_CONFIG = () => ({
     {fecha:'2027-12-25', nombre:'Navidad', icono:'🎄'},
   ],
   enfermeros: JSON.parse(JSON.stringify(ENF_PLANTILLAS)),
+  github: {owner:'cpulgarm', repo:'rotativa-tens', branch:'main', path:'datos.json'},
+  pestanasEquipo: {semanas:true, mes:true, dia:true, consultas:true},
 });
 
 const DEFAULT_STATE = () => ({
@@ -486,7 +511,7 @@ const DEFAULT_STATE = () => ({
   },
   ausencias: [],
   excepciones: [
-    {id:'x1', persona:'matilde', dia:'3', fecha:'', desde:'15:30', hasta:'17:00', motivo:'Sale 15:30 (por confirmar si son todos)'},
+    {id:'x1', persona:'matilde', tipo:'horario', dia:'3', fecha:'', desde:'08:00', hasta:'15:30', motivo:'Sale 15:30 (por confirmar si son todos)'},
   ],
   solicitudes: [],
   cambios: [],
@@ -531,13 +556,48 @@ function migrar(){
   if ((c.version||1)<3){ c.reglas.seAlmuerza15=false; c.version=3; }
   if ((c.version||1)<4){ c.reglas.relevoCCPP='PC2'; c.reglas.boxRelevaCCPP=false; c.version=4; }
   c.reglas.relevoCCPP ||= (c.reglas.boxRelevaCCPP ? 'BOX' : 'PC2');
-  c.cicloBOrden ||= d.cicloBOrden; c.reglas.cicloB ??= true; c.reglas.seAlmuerza15 ??= false; S.apoyosBox ||= [];
+  for (const x of (S.excepciones||[])){ if (!x.tipo){ if (x.desde<='08:00' && x.hasta<'17:00'){ x.tipo='horario'; } else if (x.hasta>='17:00'){ x.tipo='horario'; x.hasta=x.desde; x.desde='08:00'; } else x.tipo='ausencia'; } }
+  c.cicloBOrden ||= d.cicloBOrden; c.reglas.cicloB ??= true; c.reglas.seAlmuerza15 ??= false; S.apoyosBox ||= []; c.github ||= d.github; c.pestanasEquipo ||= d.pestanasEquipo;
 }
+/* ===================== GitHub como libreta compartida ===================== */
+const GH_TOKEN_KEY = KEY+'_gh_token';
+const ghCfg = () => (S && S.config && S.config.github) || DEFAULT_CONFIG().github;
+const ghToken = () => { try{ return localStorage.getItem(GH_TOKEN_KEY)||''; }catch(e){ return ''; } };
+const ghUrl = () => { const g=ghCfg(); return `https://api.github.com/repos/${g.owner}/${g.repo}/contents/${g.path}?ref=${encodeURIComponent(g.branch||'main')}`; };
+const b64utf8 = s => btoa(unescape(encodeURIComponent(s)));
+async function ghLeer(){ // devuelve {data, sha} o null
+  const g=ghCfg(); if (!g.owner||!g.repo) return null;
+  const h={'Accept':'application/vnd.github+json'}; const t=ghToken(); if (t) h['Authorization']='Bearer '+t;
+  const r=await fetch(ghUrl(),{headers:h,cache:'no-store'}); if (r.status===404) return {data:null,sha:null}; if (!r.ok) throw new Error('GitHub respondió '+r.status);
+  const j=await r.json(); const txt=decodeURIComponent(escape(atob((j.content||'').replace(/\n/g,'')))); let data=null; try{ data=JSON.parse(txt); }catch(e){} return {data,sha:j.sha};
+}
+async function ghGuardar(){
+  const g=ghCfg(); const t=ghToken(); const msg=$('#ghMsg');
+  if (!t){ msg.textContent='Falta la clave (token) de GitHub.'; msg.style.color='var(--crit)'; return; }
+  msg.textContent='Guardando…'; msg.style.color='var(--muted)';
+  try{
+    let sha=null; try{ const cur=await ghLeer(); sha=cur&&cur.sha; }catch(e){}
+    S.publicadoEl=new Date().toISOString(); const body={message:`Rotativa: actualización ${new Date().toLocaleString('es-CL')}`,content:b64utf8(JSON.stringify(S)),branch:g.branch||'main'}; if (sha) body.sha=sha;
+    const r=await fetch(ghUrl().split('?')[0],{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if (!r.ok){ const e=await r.json().catch(()=>({})); throw new Error((e.message||('GitHub respondió '+r.status))); }
+    S.ghGuardadoEl=S.publicadoEl; S.modificadoEl=S.ghGuardadoEl; save(true); msg.textContent='Guardado en GitHub '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'. El equipo ya ve esta versión.'; msg.style.color='var(--ok)'; toast('Guardado en GitHub'); actualizarEstadoGh();
+  }catch(e){ msg.textContent='No se pudo guardar: '+e.message; msg.style.color='var(--crit)'; }
+}
+async function ghCargar(){
+  const msg=$('#ghMsg'); msg.textContent='Cargando…'; msg.style.color='var(--muted)';
+  try{ const cur=await ghLeer(); if (!cur||!cur.data){ msg.textContent='No hay datos guardados en GitHub todavía.'; msg.style.color='var(--warn)'; return; }
+    const o=cur.data; if (!o.config||!o.semanas) throw new Error('el archivo no tiene el formato esperado');
+    const gh=S.config.github; S=o; S.config.github=gh; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; migrar(); S.ghGuardadoEl=S.publicadoEl; S.modificadoEl=S.ghGuardadoEl; save(true);
+    msg.textContent='Cargado desde GitHub (versión del '+(S.publicadoEl?new Date(S.publicadoEl).toLocaleString('es-CL'):'—')+').'; msg.style.color='var(--ok)'; toast('Cargado desde GitHub'); actualizarEstadoGh(); render();
+  }catch(e){ msg.textContent='No se pudo cargar: '+e.message; msg.style.color='var(--crit)'; }
+}
+function actualizarEstadoGh(){ const b=$('#ghEstado'); if (!b) return; if (MODE==='consulta'){ b.hidden=true; return; } const pend = S.modificadoEl && (!S.ghGuardadoEl || S.modificadoEl>S.ghGuardadoEl); b.hidden=!pend; }
 let MODE='edicion'; // 'edicion' | 'consulta'
 let saveTimer;
-function save(){
+function save(quiet=false){
   if (MODE==='consulta') return;
-  clearTimeout(saveTimer);
+  if (!quiet) S.modificadoEl=new Date().toISOString();
+  clearTimeout(saveTimer); try{ actualizarEstadoGh(); }catch(e){}
   saveTimer = setTimeout(() => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); $('#saveState').textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); }
     catch(e) { $('#saveState').textContent = 'No se pudo guardar en este navegador'; }
@@ -738,7 +798,7 @@ function grillaDia(f){
       if (rowPC1 && !ausenciaEn(rowPC1.persona,f)) for (let i=blkIdx('14:00');i<blkIdx('15:00');i++) if (rowPC1.cells[i].t!=='alm') rowPC1.cells[i]={t:'cov',area:'CCPP',label:'CCPP relevo'}; }
   } }
   // excepciones (permisos personales)
-  if (!fer) for (const x of S.excepciones){ const r=rows.find(r=>r.persona===x.persona); if(!r) continue; const ok = x.dia==='f' ? x.fecha===f : Number(x.dia)===d; if(!ok) continue; fill(r.cells,x.desde,x.hasta,{t:'exc',area:'EXC',label:x.motivo||'Permiso'}); }
+  if (!fer) for (const x of S.excepciones){ const r=rows.find(r=>r.persona===x.persona); if(!r) continue; const ok = x.dia==='f' ? x.fecha===f : Number(x.dia)===d; if(!ok) continue; if (x.tipo==='horario'){ fill(r.cells,'08:00',x.desde,{t:'exc',area:'EXC',label:x.motivo||'Permiso'}); fill(r.cells,x.hasta,'17:00',{t:'exc',area:'EXC',label:x.motivo||'Permiso'}); } else fill(r.cells,x.desde,x.hasta,{t:'exc',area:'EXC',label:x.motivo||'Permiso'}); }
   return {fecha:f, feriado:fer, rows, semana:w};
 }
 function coberturaDia(g){
@@ -808,7 +868,7 @@ function sugerencias(mon, pid){
 /* ===================== Render: navegación ===================== */
 let view='semanas';
 const VIEWS=['semanas','mes','dia','consultas','ausencias','config','datos'];
-function showView(v){ if (MODE==='consulta' && ['ausencias','config','datos'].includes(v)) v='consultas'; view=v; document.querySelectorAll('section.view').forEach(s=>s.hidden = s.id!=='v-'+v); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v)); if (MODE!=='consulta'){ try{location.hash=v;}catch(e){} } render(); }
+function showView(v){ if (MODE==='consulta' && ['ausencias','config','datos'].includes(v)) v='consultas'; if (MODE==='consulta' && (S.config.pestanasEquipo||{})[v]===false) v=['consultas','mes','semanas','dia'].find(x=>(S.config.pestanasEquipo||{})[x]!==false)||'consultas'; view=v; document.querySelectorAll('section.view').forEach(s=>s.hidden = s.id!=='v-'+v); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v)); if (MODE!=='consulta'){ try{location.hash=v;}catch(e){} } render(); }
 function render(){ ({semanas:renderSemanas, mes:renderMes, dia:renderDia, consultas:renderConsultas, ausencias:renderAusencias, config:renderConfig, datos:renderDatos})[view](); }
 function alertsInto(container, list){ container.innerHTML=''; if (!list.length){ container.append(el('div',{class:'alert ok'},'Sin alertas.')); return; }
   for (const a of list){ const d=el('div',{class:'alert '+(a.sev||'warn')}, el('span',{},a.msg)); if (a.sug&&a.sug.length){ d.append(el('ul',{class:'small',style:'margin:4px 0 0;padding-left:16px'},a.sug.map(s=>el('li',{},s)))); } container.append(d); } }
@@ -819,7 +879,7 @@ function renderSemanas(){
   { const first=semanasOrdenadas()[0]||C().inicio; if (wkFrom<first) wkFrom=first; }
   $('#wkFrom').value=wkFrom; const n=Number($('#wkCount').value);
   const weeks=[]; for (let i=0;i<n;i++) weeks.push(addDays(wkFrom,7*i));
-  asegurarSemanas(weeks[weeks.length-1]); save();
+  asegurarSemanas(weeks[weeks.length-1]); save(true);
   $('#wkTitle').textContent=`Rotación por semana · ${fmtWeek(weeks[0])} a ${fmtWeek(weeks[weeks.length-1])}`;
   const alerts=weeks.flatMap(alertasSemana); const badCells=new Set();
   const tbl=el('table'); const thead=el('thead'); const tr=el('tr',{},el('th',{class:'lbl'},'Puesto'));
@@ -860,7 +920,7 @@ function renderMes(){
   const [y,m]=mesCur.split('-').map(Number); $('#mesTitle').textContent=`${MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)} ${y}`;
   const modo=$('#mesModo').value; const selP=$('#mesPersona'); selP.hidden = modo!=='persona';
   if (!selP.options.length){ for (const p of [...personasRol('TENS'),...personasRol('AUX'),...personasRol('SEC')]) selP.append(el('option',{value:p.id},p.nombre)); }
-  const first=`${mesCur}-01`; const last=toISO(new Date(y,m,0)); asegurarSemanas(mondayOf(last)); save();
+  const first=`${mesCur}-01`; const last=toISO(new Date(y,m,0)); asegurarSemanas(mondayOf(last)); save(true);
   const pid=selP.value; $('#mesH2').textContent = modo==='persona' ? `${nombre(pid)} · ${MESES[m-1]} ${y}` : `Rotación · ${MESES[m-1]} ${y}`;
   const cal=$('#mesCal'); cal.innerHTML='';
   for (const d of ['Lunes','Martes','Miércoles','Jueves','Viernes']) cal.append(el('div',{class:'small muted',style:'font-weight:600;text-align:center'},d));
@@ -891,10 +951,68 @@ function renderMes(){
   alertsInto($('#mesAlerts'), allAlerts);
 }
 
+/* ===================== Imagen del mes (canvas) ===================== */
+const IMG_COL = {CSV:['#dbe5fb','#2d62c9'],SE:['#fbe8c8','#b86e00'],BOX:['#e8dcfa','#6d3fc2'],CCPP:['#d5f0e3','#1e7f5c'],REC:['#e4e8ee','#5c6675'],AUS:['#fde4e2','#b3261e'],FER:['#fff6cc','#8a6a00']};
+function dibujarMes(){
+  const [y,m]=mesCur.split('-').map(Number); const modo=$('#mesModo').value; const pid=$('#mesPersona').value;
+  const first=`${mesCur}-01`; const last=toISO(new Date(y,m,0)); asegurarSemanas(mondayOf(last));
+  const semanas=[]; let f=mondayOf(first); while (f<=last){ semanas.push(f); f=addDays(f,7); }
+  // contenido por día
+  const dias={}; let maxLines=1;
+  for (const mon of semanas) for (let i=0;i<5;i++){ const day=addDays(mon,i); if (day<first||day>last) continue; const fer=feriado(day); const w=S.semanas[mon]; const lines=[];
+    if (fer){ dias[day]={fer}; continue; }
+    const g=grillaDia(day); const crit = modo==='persona' ? false : alertasDia(g).some(a=>a.sev==='crit');
+    if (modo==='persona'){ const pu=w?puestoDe(mon,pid):null; const aus=ausenciaEn(pid,day); const r=g.rows.find(r=>r.persona===pid);
+      if (aus) lines.push({pill:'AUS',pl:aus.sigla,txt:aus.nota||''}); else if (pu){ lines.push({pill:areaDe(pu),pl:pLabel(pu),txt:puesto(pu).nombre.split('·')[0].trim()});
+        if (r){ let cur=null; const segs=[]; for (let k=0;k<NB;k++){ const c=r.cells[k]; const key=c.t==='base'?null:c.label; if (key!==cur){ if (cur) segs[segs.length-1][2]=blkLabel(k); if (key) segs.push([key,blkLabel(k),blkLabel(k+1)]); cur=key; } } if (cur) segs[segs.length-1][2]=blkLabel(NB); for (const [lab,a,b] of segs) lines.push({txt:`${a}–${b} ${lab}`,muted:true}); } }
+      else lines.push({txt:'Sin puesto',muted:true});
+    } else if (!w){ lines.push({txt:'Sin rotación',muted:true}); }
+    else { for (const pu of C().puestos){ const per=w?w.asig[pu.id]:''; if (!per&&pu.id==='SEC_CCPP') continue; const aus=per?ausenciaEn(per,day):null; lines.push({pill:pu.area,pl:pu.id.replace('AUX_','Ax ').replace('SEC_','Sc '),txt:(nombre(per)||'—')+(aus?' · '+aus.sigla:''),aus:!!aus}); } }
+    dias[day]={lines,crit}; maxLines=Math.max(maxLines,lines.length);
+  }
+  const W=1800, colW=344, gap=12, mx=20, lineH=30, headH=120, dowH=44, dayHead=40, rowH=dayHead+maxLines*lineH+14;
+  const H=headH+dowH+semanas.length*(rowH+gap)+mx;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  ctx.fillStyle='#1b2430'; ctx.font='bold 40px '+F; ctx.textBaseline='top';
+  ctx.fillText(modo==='persona'?`${nombre(pid)} · ${MESES[m-1]} ${y}`:`Rotación · ${MESES[m-1]} ${y}`, mx, 34);
+  ctx.font='22px '+F; ctx.fillStyle='#5a6678'; ctx.textAlign='right'; ctx.fillText('Rotativa TENS · generado '+new Date().toLocaleDateString('es-CL'), W-mx, 50); ctx.textAlign='left';
+  const trunc=(s,maxW)=>{ if (ctx.measureText(s).width<=maxW) return s; while (s.length>1 && ctx.measureText(s+'…').width>maxW) s=s.slice(0,-1); return s+'…'; };
+  const rr=(x,y2,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y2); ctx.arcTo(x+w,y2,x+w,y2+h,r); ctx.arcTo(x+w,y2+h,x,y2+h,r); ctx.arcTo(x,y2+h,x,y2,r); ctx.arcTo(x,y2,x+w,y2,r); ctx.closePath(); };
+  ['Lunes','Martes','Miércoles','Jueves','Viernes'].forEach((d,i)=>{ ctx.fillStyle='#5a6678'; ctx.font='bold 22px '+F; ctx.textAlign='center'; ctx.fillText(d, mx+i*(colW+gap)+colW/2, headH+8); });
+  ctx.textAlign='left';
+  semanas.forEach((mon,ri)=>{ const top=headH+dowH+ri*(rowH+gap);
+    for (let i=0;i<5;i++){ const day=addDays(mon,i); const x=mx+i*(colW+gap); const inM=day>=first&&day<=last; const d=dias[day];
+      rr(x,top,colW,rowH,10); ctx.fillStyle = !inM?'#f3f5f8' : d&&d.fer?'#fff6cc':'#ffffff'; ctx.fill(); ctx.lineWidth = d&&d.crit?4:2; ctx.strokeStyle = d&&d.crit?'#b3261e': d&&d.fer?'#e0c860':'#d5dbe4'; ctx.stroke();
+      ctx.fillStyle=inM?'#1b2430':'#9aa4b2'; ctx.font='bold 24px '+F; ctx.fillText(String(fromISO(day).getDate()), x+12, top+10);
+      if (i===0){ ctx.font='18px '+F; ctx.fillStyle='#5a6678'; ctx.textAlign='right'; ctx.fillText('sem '+fmtWeek(mon).split('–')[0].trim(), x+colW-12, top+14); ctx.textAlign='left'; }
+      if (!inM||!d) continue;
+      if (d.fer){ ctx.font='56px '+F; ctx.textAlign='center'; ctx.fillText(d.fer.icono, x+colW/2, top+dayHead+10); ctx.font='bold 20px '+F; ctx.fillStyle='#8a6a00'; ctx.fillText(trunc(d.fer.nombre,colW-24), x+colW/2, top+dayHead+80); ctx.textAlign='left'; continue; }
+      d.lines.forEach((ln,li)=>{ const yy=top+dayHead+li*lineH; let tx=x+12;
+        if (ln.pill){ const [bg,fg]=IMG_COL[ln.pill]||IMG_COL.REC; ctx.font='bold 17px '+F; const pw=Math.max(64, ctx.measureText(ln.pl).width+16); rr(tx,yy+3,pw,24,12); ctx.fillStyle=bg; ctx.fill(); ctx.fillStyle=fg; ctx.textAlign='center'; ctx.fillText(ln.pl, tx+pw/2, yy+6); ctx.textAlign='left'; tx+=pw+8; }
+        ctx.font=(ln.muted?'18px ':'20px ')+F; ctx.fillStyle = ln.aus?'#b3261e': ln.muted?'#5a6678':'#1b2430'; ctx.fillText(trunc(ln.txt, x+colW-12-tx), tx, yy+4); });
+    } });
+  return cv;
+}
+function compartirImagenMes(){
+  const cv=dibujarMes(); const [y,m]=mesCur.split('-').map(Number); const modo=$('#mesModo').value;
+  const name=`rotativa-${modo==='persona'?norm(nombre($('#mesPersona').value)).replace(/\W+/g,'-')+'-':''}${mesCur}.png`;
+  const dataUrl=cv.toDataURL('image/png'); const bin=atob(dataUrl.split(',')[1]); const arr=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  const blob=new Blob([arr],{type:'image/png'});
+  const out=$('#imgOut'); out.hidden=false; out.innerHTML='';
+  out.append(el('p',{class:'small muted'},'Imagen lista. En el celular: mantén presionada la imagen para guardarla o compartirla por WhatsApp. En el computador: clic derecho → guardar imagen.'));
+  const img=el('img',{src:dataUrl,alt:'Rotación del mes'}); out.append(img);
+  const row=el('div',{class:'row',style:'margin-top:6px'}); out.append(row);
+  try{ const a=el('a',{href:dataUrl,download:name,class:'small'},'Descargar imagen'); row.append(a); }catch(e){}
+  row.append(el('button',{class:'small',onclick:()=>{out.hidden=true;}},'Ocultar'));
+  try{ const file=new File([blob],name,{type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file],title:`Rotación ${MESES[m-1]} ${y}`}).catch(()=>{}); } }catch(e){}
+}
+
 /* ===================== Vista Día ===================== */
 let diaCur = todayISO();
 function renderDia(){
-  $('#diaFecha').value=diaCur; asegurarSemanas(mondayOf(diaCur)); save();
+  $('#diaFecha').value=diaCur; asegurarSemanas(mondayOf(diaCur)); save(true);
   const g=grillaDia(diaCur); const fer=g.feriado;
   $('#diaTitle').textContent = `${fmtD(diaCur)} ${fromISO(diaCur).getFullYear()}` + (fer?` · ${fer.icono} ${fer.nombre}`:'') + (g.semana?'':' · sin rotación');
   const verEnf=$('#diaVerEnf').checked, verSec=$('#diaVerSec').checked;
@@ -931,8 +1049,8 @@ function renderAusencias(){
       el('td',{},el('button',{class:'small danger',onclick:()=>{ S.ausencias=S.ausencias.filter(x=>x!==a); save(); renderAusencias(); }},'Quitar'))); return tr; });
   $('#ausList').innerHTML=''; $('#ausList').append(rowsA.length?mk(rowsA,['Persona','Tipo','Fechas','Nota','Reemplazo']):el('p',{class:'muted small'},'Sin ausencias registradas.'));
   // excepciones
-  const rowsX=S.excepciones.map(x=>el('tr',{},el('td',{},nombre(x.persona)),el('td',{},x.dia==='f'?fmtD(x.fecha):'Cada '+['','lunes','martes','miércoles','jueves','viernes'][Number(x.dia)]),el('td',{},`${x.desde}–${x.hasta}`),el('td',{},x.motivo||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.excepciones=S.excepciones.filter(y=>y!==x);save();renderAusencias();}},'Quitar'))));
-  $('#excList').innerHTML=''; $('#excList').append(rowsX.length?mk(rowsX,['Persona','Cuándo','Horario','Motivo']):el('p',{class:'muted small'},'Sin excepciones.'));
+  const rowsX=S.excepciones.map(x=>el('tr',{},el('td',{},nombre(x.persona)),el('td',{},x.dia==='f'?fmtD(x.fecha):'Cada '+['','lunes','martes','miércoles','jueves','viernes'][Number(x.dia)]),el('td',{},x.tipo==='horario'?`Trabaja ${x.desde}–${x.hasta}`:`Ausente ${x.desde}–${x.hasta}`),el('td',{},x.motivo||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.excepciones=S.excepciones.filter(y=>y!==x);save();renderAusencias();}},'Quitar'))));
+  $('#excList').innerHTML=''; $('#excList').append(rowsX.length?mk(rowsX,['Persona','Cuándo','Qué pasa','Motivo']):el('p',{class:'muted small'},'Sin excepciones.'));
   // apoyo BOX
   const rowsB=[...(S.apoyosBox||[])].sort((a,b)=>a.fecha<b.fecha?1:-1).map(a=>el('tr',{},el('td',{},fmtD(a.fecha)+' '+a.fecha.slice(0,4)),el('td',{},a.bloque==='13'?'13:00–14:00 · va la TENS de SE':'14:00–15:00 · BOX se queda, PC1 releva CCPP'),el('td',{},a.nota||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.apoyosBox=S.apoyosBox.filter(y=>y!==a);save();renderAusencias();}},'Quitar'))));
   $('#apoyoList').innerHTML=''; $('#apoyoList').append(rowsB.length?mk(rowsB,['Fecha','Tramo','Nota']):el('p',{class:'muted small'},'Sin apoyos registrados.'));
@@ -978,6 +1096,7 @@ function renderConfig(){
   rb.append(el('label',{class:'row'},'Mínimo CSV mañana ',el('input',{type:'number',min:0,max:5,value:R.minCSVManana,style:'width:60px',onchange:e=>{R.minCSVManana=Number(e.target.value);save();}}),' tarde ',el('input',{type:'number',min:0,max:5,value:R.minCSVTarde,style:'width:60px',onchange:e=>{R.minCSVTarde=Number(e.target.value);save();}})));
   rb.append(el('label',{class:'row'},'Límite orientativo de solicitudes por persona al mes ',el('input',{type:'number',min:0,max:10,value:R.limiteSolicitudes,style:'width:60px',onchange:e=>{R.limiteSolicitudes=Number(e.target.value);save();}})));
   rb.append(el('label',{class:'row'},'Orden en que se dejan puestos sin TENS si falta gente ',el('input',{value:C().sacrificio.join(', '),style:'width:160px',onchange:e=>{C().sacrificio=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);save();}})));
+  { const pe=C().pestanasEquipo; const box=el('div',{class:'row',style:'align-items:flex-start'},el('span',{},el('strong',{},'Pestañas que ve el equipo'),el('div',{class:'small muted'},'En modo consulta. Las de edición nunca se muestran.'))); for (const [k,l] of [['semanas','Semanas'],['mes','Mes'],['dia','Día'],['consultas','Consultas']]) box.append(el('label',{class:'row'},el('input',{type:'checkbox',checked:pe[k]!==false,onchange:e=>{pe[k]=e.target.checked; if (!Object.values(pe).some(v=>v!==false)){ pe[k]=true; e.target.checked=true; toast('Debe quedar al menos una pestaña.'); } save();}}),l)); rb.append(box); }
   rb.append(el('label',{class:'row'},'Contar equidad desde ',el('input',{type:'date',value:C().contarDesde,onchange:e=>{C().contarDesde=e.target.value;save();}})));
   // puestos
   const pt=el('table',{},el('thead',{},el('tr',{},el('th',{},'Puesto'),el('th',{},'Área'),el('th',{},'Rol'),el('th',{},'Almuerzo')))); const ptb=el('tbody');
@@ -1104,7 +1223,8 @@ function bind(){
   $('#btnPrevWk').addEventListener('click',()=>{wkFrom=addDays(wkFrom,-7);renderSemanas();});
   $('#btnNextWk').addEventListener('click',()=>{wkFrom=addDays(wkFrom,7);renderSemanas();});
   $('#btnRegen').addEventListener('click',()=>{ const box=$('#wkAlerts'); box.innerHTML=''; box.append(el('div',{class:'confirm'},el('span',{},`Regenerar desde ${fmtWeek(wkFrom)}. ¿Incluir también las semanas editadas a mano?`),el('button',{class:'small',onclick:()=>{regenerarDesde(wkFrom,false);save();renderSemanas();toast('Regenerado (se respetaron las editadas)');}},'Solo automáticas'),el('button',{class:'small danger',onclick:()=>{regenerarDesde(wkFrom,true);save();renderSemanas();toast('Regenerado todo');}},'Todas'),el('button',{class:'small',onclick:renderSemanas},'Cancelar'))); });
-  for (const id of ['#btnPrintWk','#btnPrintMes','#btnPrintDia']) $(id).addEventListener('click',()=>{ try{ window.print(); }catch(e){} toast('Si no se abre el diálogo de impresión, usa el archivo descargado (fuera de Claude).'); });
+  for (const id of ['#btnPrintWk','#btnPrintMes','#btnPrintDia']) $(id).addEventListener('click',()=>{ try{ window.print(); }catch(e){} });
+  $('#btnImgMes').addEventListener('click',compartirImagenMes);
   $('#btnPrevMes').addEventListener('click',()=>{ const [y,m]=mesCur.split('-').map(Number); const d=new Date(y,m-2,1); mesCur=toISO(d).slice(0,7); renderMes(); });
   $('#btnNextMes').addEventListener('click',()=>{ const [y,m]=mesCur.split('-').map(Number); const d=new Date(y,m,1); mesCur=toISO(d).slice(0,7); renderMes(); });
   $('#mesModo').addEventListener('change',renderMes); $('#mesPersona').addEventListener('change',renderMes);
@@ -1113,8 +1233,9 @@ function bind(){
   $('#btnNextDia').addEventListener('click',()=>{ do{ diaCur=addDays(diaCur,1);}while(dow(diaCur)===0||dow(diaCur)===6); renderDia(); });
   $('#diaVerEnf').addEventListener('change',renderDia); $('#diaVerSec').addEventListener('change',renderDia);
   $('#fAus').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const desde=f.get('desde'), hasta=f.get('hasta'); if (hasta<desde){ toast('La fecha “hasta” es anterior a “desde”.'); return; } S.ausencias.push({id:uid(),persona:f.get('persona'),sigla:f.get('sigla'),desde,hasta,nota:f.get('nota')}); S.cambios.unshift({fecha:todayISO(),semana:mondayOf(desde),texto:`Ausencia ${f.get('sigla')} de ${nombre(f.get('persona'))} ${fmtD(desde)} → ${fmtD(hasta)}`}); save(); e.target.reset(); renderAusencias(); toast('Ausencia registrada'); });
-  $('#fExc').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); if (f.get('dia')==='f'&&!f.get('fecha')){ toast('Indica la fecha.'); return; } S.excepciones.push({id:uid(),persona:f.get('persona'),dia:f.get('dia'),fecha:f.get('fecha'),desde:f.get('desde'),hasta:f.get('hasta'),motivo:f.get('motivo')}); save(); renderAusencias(); toast('Excepción registrada'); });
+  $('#fExc').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); if (f.get('dia')==='f'&&!f.get('fecha')){ toast('Indica la fecha.'); return; } if (f.get('hasta')<=f.get('desde')){ toast('La hora de salida debe ser posterior a la de entrada.'); return; } S.excepciones.push({id:uid(),persona:f.get('persona'),tipo:f.get('tipo'),dia:f.get('dia'),fecha:f.get('fecha'),desde:f.get('desde'),hasta:f.get('hasta'),motivo:f.get('motivo')}); save(); renderAusencias(); toast('Excepción registrada'); });
   $('#fApoyo').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const fecha=f.get('fecha'); if (!esLaboral(fecha)){ toast('Esa fecha no es día laboral.'); return; } S.apoyosBox ||= []; S.apoyosBox=S.apoyosBox.filter(x=>!(x.fecha===fecha&&x.bloque===f.get('bloque'))); S.apoyosBox.push({id:uid(),fecha,bloque:f.get('bloque'),nota:f.get('nota')}); S.cambios.unshift({fecha:todayISO(),semana:mondayOf(fecha),texto:`Apoyo a BOX ${fmtD(fecha)} ${f.get('bloque')}:00–${Number(f.get('bloque'))+1}:00`}); save(); e.target.reset(); renderAusencias(); toast('Apoyo registrado'); });
+  $('#excTipo').addEventListener('change',e=>{ const h=e.target.value==='horario'; $('#excLblDesde').firstChild.textContent=h?'Entra a las ':'Ausente desde '; $('#excLblHasta').firstChild.textContent=h?'Sale a las ':'Hasta '; $('#excLblDesde input').value=h?'08:00':'10:00'; $('#excLblHasta input').value=h?'15:30':'11:00'; });
   $('#fSol').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const semana=mondayOf(f.get('semana')); S.solicitudes.push({id:uid(),persona:f.get('persona'),semana,tipo:f.get('tipo'),area:f.get('area'),texto:f.get('texto')}); save(); renderAusencias(); toast('Solicitud registrada. Regenera la semana para que se considere.'); });
   $('#fSwap').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const w=mondayOf(f.get('semana')); const a=f.get('a'), b=f.get('b'); const ws=S.semanas[w]; if (!ws){ toast('Esa semana no está generada.'); return; } const pa=puestoDe(w,a), pb=puestoDe(w,b); if (!pa||!pb){ toast('Ambas personas deben tener puesto esa semana.'); return; } if (a===b) return; ws.asig[pa]=b; ws.asig[pb]=a; ws.manual=true; S.cambios.unshift({fecha:todayISO(),semana:w,texto:`Cambio entre ${nombre(a)} (${pa}) y ${nombre(b)} (${pb})${f.get('motivo')?' · '+f.get('motivo'):''}`}); save(); renderAusencias(); toast('Cambio registrado'); });
   $('#btnAddPerson').addEventListener('click',()=>{ C().personas.push({id:uid(),nombre:'Nueva persona',corto:'Nueva',tipo:'TENS',grupo:'B',activo:true}); save(); renderConfig(); });
@@ -1127,26 +1248,40 @@ function bind(){
   $('#impFile').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>importJSON(r.result); r.readAsText(f); });
   $('#btnImportTxt').addEventListener('click',()=>importJSON($('#jsonBox').value));
   $('#btnCsv').addEventListener('click',exportCSV);
+  $('#btnSalirEdicion').addEventListener('click',()=>{ try{ localStorage.removeItem(KEY); localStorage.removeItem(GH_TOKEN_KEY); }catch(e){} location.hash='consulta'; location.reload(); });
   $('#btnResetAsk').addEventListener('click',()=>{$('#resetConfirm').hidden=false;});
   $('#btnResetNo').addEventListener('click',()=>{$('#resetConfirm').hidden=true;});
   $('#btnResetYes').addEventListener('click',()=>{ S=DEFAULT_STATE(); try{localStorage.removeItem(KEY);}catch(e){} save(); $('#resetConfirm').hidden=true; toast('Datos iniciales restablecidos'); showView('semanas'); });
   $('#fQ').addEventListener('submit',e=>{ e.preventDefault(); const q=$('#qText').value.trim(); if (!q) return; preguntar(q); $('#qText').value=''; });
   $('#qPersona').addEventListener('change',()=>{ try{ localStorage.setItem(KEY+'_yo',$('#qPersona').value||''); }catch(e){} });
+  $('#fGh').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); S.config.github={owner:(f.get('owner')||'').trim(),repo:(f.get('repo')||'').trim(),branch:(f.get('branch')||'main').trim()||'main',path:'datos.json'}; try{ localStorage.setItem(GH_TOKEN_KEY,(f.get('token')||'').trim()); }catch(e){} save(true); toast('Configuración de GitHub guardada'); });
+  $('#btnGhSave').addEventListener('click',ghGuardar); $('#btnGhLoad').addEventListener('click',ghCargar);
+  $('#ghEstadoBtn').addEventListener('click',()=>{ showView('datos'); ghGuardar(); });
   $('#btnPublicar').addEventListener('click',()=>{ S.publicadoEl=new Date().toISOString(); save(); const txt=JSON.stringify(S); $('#jsonBox').value=txt; try{ const a=document.createElement('a'); a.href='data:application/json;charset=utf-8,'+encodeURIComponent(txt); a.download='datos.json'; document.body.append(a); a.click(); a.remove(); }catch(e){} renderDatos(); toast('datos.json generado. Súbelo junto a la página.'); });
   window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (VIEWS.includes(h) && h!==view) showView(h); });
 }
-function renderDatos(){ const p=$('#pubInfo'); if (!p) return; p.textContent = S.publicadoEl ? `Última publicación generada: ${new Date(S.publicadoEl).toLocaleString('es-CL')}.` : 'Todavía no has generado datos.json.'; if (PUB && PUB.publicadoEl) p.textContent += ` En la página publicada están los datos del ${new Date(PUB.publicadoEl).toLocaleString('es-CL')}.`; }
+function renderDatos(){ const g=ghCfg(); $('#ghOwner').value=g.owner||''; $('#ghRepo').value=g.repo||''; $('#ghBranch').value=g.branch||'main'; $('#ghToken').value=ghToken(); const p=$('#pubInfo'); if (!p) return; p.textContent = S.publicadoEl ? `Última publicación generada: ${new Date(S.publicadoEl).toLocaleString('es-CL')}.` : 'Todavía no has generado datos.json.'; if (PUB && PUB.publicadoEl) p.textContent += ` En la página publicada están los datos del ${new Date(PUB.publicadoEl).toLocaleString('es-CL')}.`; }
 
 /* ===================== Inicio ===================== */
 let PUB=null;
 async function init(){
   load();
   let hasLocal=false; try{ hasLocal=!!localStorage.getItem(KEY); }catch(e){}
-  try{ if (location.protocol==='file:') throw 0; const r=await fetch('datos.json',{cache:'no-store'}); if (r.ok){ const o=await r.json(); if (o&&o.config&&o.semanas) PUB=o; } }catch(e){}
+  try{ const cur=await ghLeer(); if (cur&&cur.data&&cur.data.config&&cur.data.semanas) PUB=cur.data; }catch(e){}
+  if (!PUB) try{ if (location.protocol==='file:') throw 0; const r=await fetch('datos.json',{cache:'no-store'}); if (r.ok){ const o=await r.json(); if (o&&o.config&&o.semanas) PUB=o; } }catch(e){}
   const h=(location.hash||'').slice(1);
-  if (PUB && (h==='consulta' || !hasLocal)){ MODE='consulta'; S=PUB; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; migrar(); document.body.classList.add('consulta'); const b=$('#modoBanner'); b.hidden=false; b.textContent=`Modo consulta · rotación publicada el ${S.publicadoEl?new Date(S.publicadoEl).toLocaleDateString('es-CL'):'—'}. Solo lectura.`; if (!hasLocal){ b.append(' ', el('button',{class:'small',onclick:()=>{ try{ localStorage.setItem(KEY, JSON.stringify(PUB)); }catch(e){ toast('No se pudo guardar en este navegador'); return; } location.hash=''; location.reload(); }},'Soy la encargada: editar a partir de esta versión')); } $('#saveState').textContent='Solo consulta'; }
+  if (PUB && (h==='consulta' || !hasLocal)){ MODE='consulta'; S=PUB; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; migrar(); document.body.classList.add('consulta'); const b=$('#modoBanner'); b.hidden=false; b.textContent=`Modo consulta · rotación publicada el ${S.publicadoEl?new Date(S.publicadoEl).toLocaleDateString('es-CL'):'—'}. Solo lectura.`; if (!hasLocal){ const btn=el('button',{class:'small'},'Modo edición'); b.append(' ', btn);
+      btn.addEventListener('click',()=>{ btn.hidden=true; const inp=el('input',{type:'password',placeholder:'Clave de GitHub (github_pat_…)',style:'max-width:260px'}); const ok=el('button',{class:'small primary'},'Entrar a editar'); const m=el('span',{class:'small'}); b.append(' ',inp,' ',ok,' ',m);
+        ok.addEventListener('click',async()=>{ const t=inp.value.trim(); if (!t){ m.textContent='Escribe la clave.'; return; } m.textContent='Verificando…';
+          try{ const r=await fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'}}); if (!r.ok) throw new Error('clave no válida'); }catch(e){ m.textContent='No se pudo verificar: '+e.message; return; }
+          try{ localStorage.setItem(GH_TOKEN_KEY,t); const copia=JSON.parse(JSON.stringify(PUB)); copia.ghGuardadoEl=copia.publicadoEl; copia.modificadoEl=copia.publicadoEl; localStorage.setItem(KEY, JSON.stringify(copia)); }catch(e){ m.textContent='No se pudo guardar en este navegador.'; return; }
+          location.hash=''; location.reload(); }); }); } $('#saveState').textContent='Solo consulta'; }
   bind();
-  if (MODE==='consulta') showView('consultas'); else showView(VIEWS.includes(h)?h:'semanas');
+  if (MODE==='consulta'){ const pe=S.config.pestanasEquipo||{}; document.querySelectorAll('#tabs button').forEach(b=>{ if (['semanas','mes','dia','consultas'].includes(b.dataset.v)) b.hidden = pe[b.dataset.v]===false; }); const primera=['consultas','mes','semanas','dia'].find(v=>pe[v]!==false)||'consultas'; showView(primera); } else showView(VIEWS.includes(h)?h:'semanas');
+  if (MODE!=='consulta' && PUB && PUB.publicadoEl && (!S.ghGuardadoEl || PUB.publicadoEl>S.ghGuardadoEl) && !(S.modificadoEl && S.modificadoEl>PUB.publicadoEl && S.ghGuardadoEl)){
+    const b=$('#modoBanner'); b.hidden=false; b.innerHTML=''; b.append(el('span',{},`Hay una versión guardada en GitHub el ${new Date(PUB.publicadoEl).toLocaleString('es-CL')}. `), el('button',{class:'small',onclick:async()=>{ b.hidden=true; const gh=S.config.github; S=PUB; S.config.github=gh||S.config.github; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; migrar(); S.ghGuardadoEl=S.publicadoEl; S.modificadoEl=S.ghGuardadoEl; save(true); render(); toast('Cargado desde GitHub'); }},'Usar esa versión'), ' ', el('button',{class:'small',onclick:()=>{ b.hidden=true; }},'Seguir con la de este aparato'));
+  }
+  actualizarEstadoGh();
 }
 init();
 
