@@ -115,18 +115,40 @@ form.inline label > *{font-size:13px;color:var(--fg)}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 details summary{cursor:pointer;font-weight:600}
+.chat{display:flex;flex-direction:column;gap:8px;max-width:760px}
+.chat .q{align-self:flex-end;background:var(--accent-soft);border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:85%}
+.chat .a{align-self:flex-start;background:var(--surface2);border-radius:12px 12px 12px 2px;padding:8px 12px;max-width:95%;white-space:pre-line}
+.chat .a .pill{margin-right:4px}
+.chip{border-radius:999px;font-size:12px;padding:4px 10px}
+body.consulta .edit-only{display:none!important}
 .person-list{display:flex;flex-direction:column;gap:6px}
 .person{display:grid;grid-template-columns:1.4fr .8fr .6fr .5fr .6fr 1fr auto;gap:6px;align-items:center;font-size:13px}
 @media (max-width:700px){.person{grid-template-columns:1fr 1fr;}.cal{grid-template-columns:repeat(5,150px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.printname{display:none}
 @media print{
-  header.top,.noprint,.toolbar,nav.tabs{display:none!important}
-  body{background:#fff;color:#000;font-size:11px}
+  @page{size:A4 landscape;margin:8mm}
+  header.top,.noprint,.toolbar,nav.tabs,.alertcard,#modoBanner{display:none!important}
+  body{background:#fff;color:#000;font-size:10px}
+  body::before{display:none}
   main{padding:0;max-width:none}
-  .card{border:0;padding:0}
-  th,td{border:1px solid #999}
+  .card{border:0;padding:0;background:#fff}
+  section.view{gap:8px}
+  th,td{border:1px solid #999;padding:2px 4px}
+  th{position:static}
+  td.lbl,th.lbl{position:static}
   .tablewrap,.calwrap{overflow:visible}
-  .cal{grid-template-columns:repeat(5,1fr)}
+  .wk-cell select{display:none}
+  .wk-cell .printname{display:inline;padding:2px 4px}
+  .wk-cell.manual{box-shadow:none}
+  .cal{grid-template-columns:repeat(5,1fr);gap:3px}
+  .cal .d{min-height:auto;font-size:8.5px;line-height:1.2;padding:2px 3px;break-inside:avoid}
+  .cal .d ul{margin-top:2px;gap:0}
+  .cal{align-items:stretch}
+  .cal .d .fericon{font-size:16px;margin-top:2px}
+  .grid2{grid-template-columns:1fr}
+  .dia table td{font-size:8.5px;padding:1px 2px}
+  .dia th.t{font-size:9px}
   section.view[hidden]{display:none}
 }
 </style>
@@ -138,12 +160,24 @@ details summary{cursor:pointer;font-weight:600}
     <button data-v="semanas" class="active">Semanas</button>
     <button data-v="mes">Mes</button>
     <button data-v="dia">Día</button>
-    <button data-v="ausencias">Ausencias y cambios</button>
-    <button data-v="config">Configuración</button>
-    <button data-v="datos">Respaldo y salida</button>
+    <button data-v="consultas">Consultas</button>
+    <button data-v="ausencias" class="edit-only">Ausencias y cambios</button>
+    <button data-v="config" class="edit-only">Configuración</button>
+    <button data-v="datos" class="edit-only">Respaldo y publicación</button>
   </nav>
 </div></header>
 <main>
+<div id="modoBanner" class="alert info noprint" hidden style="margin-bottom:12px"></div>
+
+<!-- ===== CONSULTAS ===== -->
+<section class="view" id="v-consultas" hidden>
+  <div class="card">
+    <div class="row"><label>Soy <select id="qPersona"></select></label><span class="small muted">Las respuestas salen directo de la rotación; siempre la misma respuesta para la misma pregunta.</span></div>
+    <div class="row" style="margin-top:8px" id="qQuick"></div>
+    <form id="fQ" class="row" style="margin-top:8px"><input id="qText" placeholder="Ej.: ¿dónde estoy el jueves? · ¿quién está en BOX mañana? · ¿cuándo me toca sala de espera?" style="flex:1;min-width:220px"><button class="primary" type="submit">Preguntar</button></form>
+  </div>
+  <div class="card"><div id="qLog" class="chat"><p class="muted small">Escribe una pregunta o usa los botones.</p></div></div>
+</section>
 
 <!-- ===== SEMANAS ===== -->
 <section class="view" id="v-semanas">
@@ -153,14 +187,14 @@ details summary{cursor:pointer;font-weight:600}
       <label>Semanas <select id="wkCount"><option>4</option><option>6</option><option selected>8</option><option>12</option><option>16</option><option>26</option></select></label>
       <button id="btnPrevWk" class="small">◀</button><button id="btnNextWk" class="small">▶</button>
       <span class="sp"></span>
-      <button id="btnRegen">Regenerar desde esta fecha</button>
+      <button id="btnRegen" class="edit-only">Regenerar desde esta fecha</button>
       <button id="btnPrintWk">Imprimir / PDF</button>
     </div>
     <p class="small muted noprint" style="margin-top:6px">Cada celda se puede cambiar a mano; una barra a la izquierda marca las semanas editadas. “Regenerar” vuelve a calcular las semanas no editadas desde la fecha elegida.</p>
   </div>
   <div class="card"><h2 id="wkTitle">Rotación por semana</h2><div class="tablewrap" id="wkTable"></div></div>
   <div class="grid2">
-    <div class="card"><h3>Alertas de las semanas en pantalla</h3><div class="alerts" id="wkAlerts" style="margin-top:8px"></div></div>
+    <div class="card alertcard"><h3>Alertas de las semanas en pantalla</h3><div class="alerts" id="wkAlerts" style="margin-top:8px"></div></div>
     <div class="card"><h3>Equidad acumulada (semanas por puesto)</h3><p class="small muted" id="cntNote"></p><div class="tablewrap counts" id="wkCounts" style="margin-top:8px"></div></div>
   </div>
 </section>
@@ -177,7 +211,7 @@ details summary{cursor:pointer;font-weight:600}
     </div>
   </div>
   <div class="card"><h2 id="mesH2"></h2><div class="calwrap"><div class="cal" id="mesCal"></div></div></div>
-  <div class="card"><h3>Alertas del mes</h3><div class="alerts" id="mesAlerts" style="margin-top:8px"></div></div>
+  <div class="card alertcard"><h3>Alertas del mes</h3><div class="alerts" id="mesAlerts" style="margin-top:8px"></div></div>
 </section>
 
 <!-- ===== DIA ===== -->
@@ -198,7 +232,7 @@ details summary{cursor:pointer;font-weight:600}
   </div>
   <div class="grid2">
     <div class="card"><h3>Cobertura por bloque</h3><div class="tablewrap" id="diaCob" style="margin-top:8px"></div></div>
-    <div class="card"><h3>Alertas del día</h3><div class="alerts" id="diaAlerts" style="margin-top:8px"></div></div>
+    <div class="card alertcard"><h3>Alertas del día</h3><div class="alerts" id="diaAlerts" style="margin-top:8px"></div></div>
   </div>
 </section>
 
@@ -230,6 +264,17 @@ details summary{cursor:pointer;font-weight:600}
       <button class="primary" type="submit">Agregar</button>
     </form>
     <div class="tablewrap" id="excList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Apoyo a BOX</h2>
+    <p class="small muted">Para un día puntual en que el enfermero de BOX pide una TENS entre 13:00 y 15:00. De 13 a 14 va la TENS de Sala de espera (CSV queda con PC3). De 14 a 15 solo hace falta si BOX está relevando a CCPP (regla “Quién cubre el almuerzo de CCPP” en BOX): entonces la de BOX se queda y la de PC1 releva a CCPP; si la regla está en PC2, la de BOX ya está en su puesto y no hay nada que cambiar.</p>
+    <form class="inline" id="fApoyo" style="margin-top:8px">
+      <label>Fecha <input type="date" name="fecha" required></label>
+      <label>Tramo <select name="bloque"><option value="13">13:00–14:00 (va la de SE)</option><option value="14">14:00–15:00 (BOX se queda, PC1 releva CCPP)</option></select></label>
+      <label>Nota <input name="nota" placeholder="opcional"></label>
+      <button class="primary" type="submit">Agregar</button>
+    </form>
+    <div class="tablewrap" id="apoyoList" style="margin-top:10px"></div>
   </div>
   <div class="card">
     <h2>Solicitudes de las TENS</h2>
@@ -296,7 +341,7 @@ details summary{cursor:pointer;font-weight:600}
       <h2>Fechas mensuales</h2>
       <p class="small muted">Viernes en que Rebeca no está (fuero) y viernes de la enfermera de llamado 08:30–13:00.</p>
       <form class="inline" id="fMes" style="margin-top:8px">
-        <label>Mes <input type="month" name="mes" required></label>
+        <label>Mes (AAAA-MM) <input type="month" name="mes" placeholder="2027-01" pattern="[0-9]{4}-[0-9]{2}" required></label>
         <label>Viernes sin Rebeca <input type="date" name="rebeca"></label>
         <label>Viernes de llamado <input type="date" name="llamado"></label>
         <label>Enfermera de llamado <select name="enf" id="mesEnf"></select></label>
@@ -319,6 +364,7 @@ details summary{cursor:pointer;font-weight:600}
     <div class="card">
       <h2>Respaldo</h2>
       <p class="small muted">Todo se guarda automáticamente en este navegador. Para cambiar de equipo o guardar una copia, exporta el respaldo (JSON) y luego impórtalo en el otro dispositivo.</p>
+      <div class="alert" style="margin-top:8px"><span><strong>Si usas Safari:</strong> Safari borra los datos guardados de una página cuando pasan 7 días sin abrirla. Para no perder la rotación: en iPhone/iPad agrega la página a la pantalla de inicio (Compartir → “Agregar a inicio”) y ábrela desde ahí; en Mac usa Chrome o exporta el respaldo cada vez que termines de planificar. El archivo <code>datos.json</code> publicado también sirve como respaldo: se puede importar aquí.</span></div>
       <div class="row" style="margin-top:10px"><button id="btnExport" class="primary">Descargar respaldo JSON</button><button id="btnCopyJson">Copiar JSON</button></div>
       <h3 style="margin-top:14px">Importar</h3>
       <div class="row" style="margin-top:6px"><input type="file" id="impFile" accept="application/json,.json"><button id="btnImportTxt">Importar desde el texto de abajo</button></div>
@@ -326,8 +372,13 @@ details summary{cursor:pointer;font-weight:600}
       <div id="impMsg" class="small" style="margin-top:6px"></div>
     </div>
     <div class="card">
-      <h2>Compartir</h2>
-      <p class="small muted">Para WhatsApp: abre la vista Mes o Semanas y usa “Imprimir / PDF” (en el celular, elige “Guardar como PDF”). La vista “Una persona” del mes sirve para enviar a cada TENS su rotación.</p>
+      <h2>Publicar para el equipo</h2>
+      <p class="small muted">Para que las TENS, auxiliares y enfermeros consulten su rotación desde su celular, la página publicada necesita una copia de tus datos. Descarga <code>datos.json</code> y súbelo a la misma carpeta donde está la página (GitHub o Netlify). Cada vez que cambies algo, repite estos dos pasos.</p>
+      <div class="row" style="margin-top:10px"><button id="btnPublicar" class="primary">Descargar datos.json para publicar</button></div>
+      <p class="small" id="pubInfo" style="margin-top:8px"></p>
+      <p class="small muted" style="margin-top:8px">El equipo entra con el mismo link más <code>#consulta</code> al final (por ejemplo <code>…/rotativa-tens/#consulta</code>): ve Semanas, Mes, Día y Consultas, sin poder editar.</p>
+      <h3 style="margin-top:14px">Compartir en PDF</h3>
+      <p class="small muted">Abre la vista Mes o Semanas y usa “Imprimir / PDF” (en el celular, “Guardar como PDF”). La vista “Una persona” del mes sirve para enviar a cada TENS su rotación.</p>
       <div class="row" style="margin-top:10px"><button id="btnCsv">Descargar CSV de las semanas en pantalla</button></div>
       <h3 style="margin-top:14px">Borrar todo</h3>
       <p class="small muted">Elimina la rotación, ausencias y configuración de este navegador y vuelve a los datos iniciales.</p>
@@ -344,7 +395,7 @@ details summary{cursor:pointer;font-weight:600}
 const ENF_PLANTILLAS = {"rebeca":{"1":[["08:30","13:00","Visita Domiciliaria"],["13:00","13:30","GESTIÓN DE CASO"],["14:00","17:00","Visita Domiciliaria"],["17:00","17:30","GESTIÓN DE CASO"]],"2":[["08:30","10:30","Contacto telefónico"],["10:30","11:30","Consulta Nueva"],["11:30","13:30","Consulta Control"],["14:00","14:30","Contacto telefónico"],["14:30","16:30","Consulta Control"],["16:30","17:30","GESTIÓN DE CASO"]],"3":[["08:30","09:00","Contacto telefónico"],["09:00","10:00","Reunión Clínica"],["10:00","10:30","Contacto telefónico"],["10:30","11:30","Consulta Nueva"],["11:30","13:30","Consulta Control"],["14:00","14:30","Contacto telefónico"],["14:30","16:30","Consulta Control"],["16:30","17:30","GESTIÓN DE CASO"]],"4":[["08:30","13:30","Fuero Gremial"],["14:00","17:30","Fuero Gremial"]],"5":[["08:30","09:30","Contacto telefónico"],["09:30","10:30","Consulta Nueva"],["10:30","13:00","Consulta Control"],["13:00","13:30","Fuero Gremial"],["14:00","15:30","Fuero Gremial"],["15:30","16:30","Reunión Técnica Administrativa"]]},"camila":{"1":[["08:00","10:00","Contacto telefónico"],["10:00","11:00","Consulta nueva"],["11:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"2":[["08:00","09:30","Contacto telefónico"],["09:30","10:30","Consulta nueva"],["10:30","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"3":[["08:00","09:00","Contacto telefónico"],["09:00","10:00","Reunión Clínica"],["10:00","10:30","Contacto telefónico"],["10:30","11:00","Consulta Control"],["11:00","12:00","Consulta Nueva"],["12:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"4":[["08:00","10:00","Contacto telefónico"],["10:00","11:00","Consulta nueva"],["11:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"5":[["08:00","08:30","GESTIÓN DE CASOS"],["08:30","13:00","Visita Domiciliaria"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:00","Reunión Técnica Administrativa"]]},"dtapia":{"1":[["08:00","09:30","DAI-TRC"],["09:30","13:00","TERAPIA BIOLÓGICA"],["13:00","14:00","ASMA"],["14:30","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"2":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"3":[["08:00","10:00","MARCAPASOS CONTROL 15 DÍAS"],["10:00","12:30","MARCAPASOS REPETIDO"],["12:30","13:30","GESTIÓN DE CASO DAI-TRC"],["14:00","15:00","MARCAPASOS REPETIDO"],["15:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"4":[["08:00","09:30","REUNIÓN CLÍNICA ASMA"],["09:30","12:00","TERAPIA BIOLÓGICA"],["12:00","13:00","ASMA"],["13:30","14:30","TERAPIA BIOLÓGICA"],["14:30","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"5":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","14:00","ATENCIÓN DE ENLACE"],["14:30","15:00","HOLTER"],["15:00","16:00","Reunión Técnica Administrativa"]]},"spaez":{"1":[["07:00","09:30","HOLTER"],["09:30","10:30","DAI-TRC NUEVA"],["10:30","13:00","DAI-TRC REPETIDA"],["13:30","14:00","GESTIÓN DE CASO DAI-TRC"],["14:00","15:30","DAI-TRC REPETIDA"],["15:30","16:00","GESTIÓN DE CASO DAI-TRC"]],"2":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","09:30","DAI-TRC NUEVA"],["09:30","12:30","DAI-TRC REPETIDA"],["12:30","13:00","GESTIÓN DE CASO DAI-TRC"],["13:30","14:00","MARCAPASO NUEVO"],["14:00","15:00","MARCAPASO REPETIDO"],["15:00","16:00","GESTIÓN DE CASO MCP"]],"3":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","09:30","DAI-TRC NUEVA"],["09:30","12:00","DAI-TRC REPETIDA"],["12:00","13:00","TELEMEDICINA DAI-TRC"],["13:30","14:00","GESTIÓN DE CASO DAI-TRC"],["14:00","15:00","TELEMEDICINA DAI-TRC"],["15:00","16:00","GESTIÓN DE CASO DAI-TRC"]],"4":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","10:30","TBC"],["10:30","11:00","GESTIÓN DE CASO TBC"],["11:00","13:00","Reunión Clínica TBC"],["13:30","16:00","GESTIÓN DE CASO TBC"]],"5":[["08:00","09:30","Interconsulta en sala MCP"],["09:30","13:00","HOLTER"],["13:30","15:00","HOLTER"],["15:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]},"fbello":{"1":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA POA"],["11:00","12:00","GESTIÓN DE CASO POA"],["12:00","13:30","Reunión Clínica FQ"],["14:00","15:30","CONSULTA CCPP"],["15:30","17:00","GESTÓN DE CASO CCPP"]],"2":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA FQ"],["11:00","13:30","GESTIÓN DE CASO FQ"],["14:00","15:30","CONSULTA POA"],["15:30","17:00","GESTIÓN DE CASO POA"]],"3":[["08:00","14:00","CONSULTA HAP"],["14:30","17:00","GESTIÓN DE CASO HAP"]],"4":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA FQ"],["11:00","13:30","GESTIÓN DE CASO FQ"],["14:00","15:30","CONSULTA CCPP"],["15:30","17:00","GESTÓN DE CASO CCPP"]],"5":[["08:00","09:30","GESTÓN DE CASO CCPP"],["09:30","10:30","CONSULTA FQ"],["10:30","13:30","GESTIÓN DE CASO HAP"],["14:00","15:00","GESTIÓN DE CASO HAP"],["15:00","16:00","Reunión Técnica Administrativa"]]},"msoto":{"1":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"2":[["08:00","10:00","MARCAPASOS CONTROL 15 DÍAS"],["10:00","13:00","MARCAPASOS REPETIDO"],["13:00","13:30","GESTIÓN DE CASO MCP"],["14:00","16:30","MARCAPASOS REPETIDO"],["16:30","17:00","GESTIÓN DE CASO MCP"]],"3":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN DE CASO MCP"]],"4":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"5":[["08:00","09:00","HOLTER"],["09:00","11:00","MARCAPASOS CONTROL 15 DÍAS"],["11:00","14:00","MARCAPASOS REPETIDO"],["14:30","15:00","REVISIÓN CARRO DE PARO"],["15:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]},"fpulgar":{"1":[["08:00","09:00","REUNIÓN CLÍNICA FP"],["09:00","12:30","CONSULTA FP"],["12:30","13:00","GESTIÓN DE CASO FP"],["13:30","15:00","GESTIÓN DE CASO FP"],["15:00","16:00","CONSULTA POA"],["16:00","17:00","GESTIÓN DE CASO POA"]],"2":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"3":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"4":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"5":[["08:00","09:00","REUNIÓN CLÍNICA POA"],["09:00","12:30","GESTIÓN DE CASO POA"],["13:00","14:00","GESTIÓN CUIDADO DE LA PIEL"],["14:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]}};
 
 const DEFAULT_CONFIG = () => ({
-  version: 1,
+  version: 4,
   inicio: '2026-12-14',
   contarDesde: '2026-12-14',
   personas: [
@@ -373,8 +424,8 @@ const DEFAULT_CONFIG = () => ({
     {id:'PC2', nombre:'Control signos vitales · PC2', area:'CSV', rol:'TENS', almuerzo:'13:00'},
     {id:'PC3', nombre:'Control signos vitales · PC3', area:'CSV', rol:'TENS', almuerzo:'14:00'},
     {id:'SE', nombre:'Sala de espera', area:'SE', rol:'TENS', almuerzo:'14:00'},
-    {id:'BOX', nombre:'Box de procedimientos', area:'BOX', rol:'TENS', almuerzo:'14:00'},
-    {id:'CCPP', nombre:'Cuidados paliativos', area:'CCPP', rol:'TENS', almuerzo:'13:00'},
+    {id:'BOX', nombre:'Box de procedimientos', area:'BOX', rol:'TENS', almuerzo:'13:00'},
+    {id:'CCPP', nombre:'Cuidados paliativos', area:'CCPP', rol:'TENS', almuerzo:'14:00'},
     {id:'AUX_CSV', nombre:'Auxiliar · CSV', area:'CSV', rol:'AUX', almuerzo:'13:00'},
     {id:'AUX_BOX', nombre:'Auxiliar · BOX', area:'BOX', rol:'AUX', almuerzo:'14:00'},
     {id:'REC', nombre:'Recepción policlínico', area:'REC', rol:'SEC', almuerzo:'13:00'},
@@ -392,13 +443,17 @@ const DEFAULT_CONFIG = () => ({
     pcAlterno: true,
     seCubreCCPP: true,
     seRelevaDesde13: true,
-    boxRelevaCCPP: true,
+    boxRelevaCCPP: false,
+    relevoCCPP: 'PC2',
+    cicloB: true,
+    seAlmuerza15: false,
     minCSVManana: 3,
     minCSVTarde: 2,
     boxSiempreTens: true,
     limiteSolicitudes: 1,
   },
   sacrificio: ['SE','PC3','PC1'],
+  cicloBOrden: ['PC1','BOX','PC3','SE'],
   bloquesCCPP: [
     {dias:[1,4], desde:'14:00', hasta:'17:00'},
     {dias:[5], desde:'08:00', hasta:'11:30'},
@@ -436,6 +491,7 @@ const DEFAULT_STATE = () => ({
   solicitudes: [],
   cambios: [],
   meses: {},
+  apoyosBox: [],
 });
 
 /* ===================== Utilidades ===================== */
@@ -463,11 +519,24 @@ const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;',
 const KEY = 'rotativa_tens_v1';
 let S;
 function load(){
-  try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (!S.config || !S.semanas) throw 0; S.meses ||= {}; S.cambios ||= []; S.solicitudes ||= []; S.excepciones ||= []; S.ausencias ||= []; return; } } catch(e) {}
+  try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (!S.config || !S.semanas) throw 0; S.meses ||= {}; S.cambios ||= []; S.solicitudes ||= []; S.excepciones ||= []; S.ausencias ||= []; migrar(); return; } } catch(e) {}
   S = DEFAULT_STATE();
 }
+function migrar(){
+  const c=S.config; const d=DEFAULT_CONFIG();
+  if ((c.version||1)<2){
+    for (const pu of c.puestos){ const dp=d.puestos.find(x=>x.id===pu.id); if (dp && ['BOX','CCPP'].includes(pu.id)) pu.almuerzo=dp.almuerzo; }
+    c.reglas.cicloB ??= true; c.reglas.seAlmuerza15 ??= true; c.cicloBOrden ||= d.cicloBOrden; c.version=2;
+  }
+  if ((c.version||1)<3){ c.reglas.seAlmuerza15=false; c.version=3; }
+  if ((c.version||1)<4){ c.reglas.relevoCCPP='PC2'; c.reglas.boxRelevaCCPP=false; c.version=4; }
+  c.reglas.relevoCCPP ||= (c.reglas.boxRelevaCCPP ? 'BOX' : 'PC2');
+  c.cicloBOrden ||= d.cicloBOrden; c.reglas.cicloB ??= true; c.reglas.seAlmuerza15 ??= false; S.apoyosBox ||= [];
+}
+let MODE='edicion'; // 'edicion' | 'consulta'
 let saveTimer;
 function save(){
+  if (MODE==='consulta') return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); $('#saveState').textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); }
@@ -555,7 +624,19 @@ function generarSemana(mon, opts={}){
     // permitir puesto vacío solo si no hay candidato (deja hueco)
     if (!cands.some(p=>hard(p,pu))){ rec(i+1,used); }
   }
-  rec(0,new Set());
+  // Ciclo fijo del Grupo B (PC1 → BOX → PC3 → SE) cuando están las 4 y los 4 puestos
+  if (R.cicloB && prev){
+    const orden=C().cicloBOrden||['PC1','BOX','PC3','SE'];
+    const gB=tens.filter(p=>p.grupo==='B'); const gA=tens.filter(p=>p.grupo==='A');
+    const puestosB=orden.filter(x=>puestosT.includes(x));
+    if (gB.length===4 && puestosB.length===4 && gA.length===2){
+      const fijo={}; let ok=true;
+      for (const p of gB){ const pp=puestoDe(addDays(mon,-7),p.id); const i=orden.indexOf(pp); if (i<0){ ok=false; break; } const nx=orden[(i+1)%orden.length]; if (fijo[nx]){ ok=false; break; } fijo[nx]=p.id; }
+      if (ok){ for (const p of gA){ const pp=puestoDe(addDays(mon,-7),p.id); const nx = pp==='CCPP' ? (R.grupoAFijoPC2?'PC2':null) : 'CCPP'; if (!nx || fijo[nx]){ ok=false; break; } fijo[nx]=p.id; } }
+      if (ok){ Object.assign(cur,fijo); if (Object.keys(cur).length===puestosT.length){ best={...cur}; bestScore=score(); } for (const k of Object.keys(cur)) delete cur[k]; }
+    }
+  }
+  if (!best) rec(0,new Set());
   if (!best){ // relajar reglas: asignar por elegibilidad simple
     best={}; const used=new Set();
     for (const pu of puestosT){ const p=tens.find(x=>!used.has(x.id)&&elegibles(x,pu)); if(p){best[pu]=p.id; used.add(p.id);} }
@@ -625,13 +706,18 @@ function grillaDia(f){
     const P=puesto(pu); const a=P.area;
     for (let i=0;i<NB;i++) cells[i]={t:'base',area:a,label:pu.replace('AUX_','').replace('SEC_','')};
     if (p.tipo==='TENS' || p.tipo==='REEMP'){
-      if (pu==='SE' && R.seRelevaDesde13){ fill(cells,'13:00','17:00',{t:'cov',area:'CSV',label:'CSV apoyo'}); }
-      if (pu==='BOX' && R.boxRelevaCCPP){ fill(cells,'13:00','14:00',{t:'cov',area:'CCPP',label:'CCPP relevo'}); }
+      const ccppAlm=(puesto('CCPP')||{}).almuerzo||'14:00';
+      const tardeA = bloquesHoy.some(b=>mins(b.desde)>=13*60); // hoy el Grupo A completo está en CCPP en la tarde
+      const ccppCubiertaPorA = bloquesHoy.some(b=>mins(b.desde)<=mins(ccppAlm) && mins(b.hasta)>=mins(ccppAlm)+60);
+      if (pu==='SE' && R.seRelevaDesde13){ fill(cells,'13:00','14:00',{t:'cov',area:'CSV',label:'PC1/PC2 relevo'}); fill(cells,'14:00','17:00',{t:'cov',area:'CSV',label:'CSV apoyo'}); }
+      const relevo = R.relevoCCPP || (R.boxRelevaCCPP?'BOX':'PC2');
+      if (pu==='BOX' && relevo==='BOX' && !ccppCubiertaPorA){ fill(cells,ccppAlm,blkLabel(blkIdx(ccppAlm)+2),{t:'cov',area:'CCPP',label:'CCPP relevo'}); }
       if (pu==='CCPP') { for (const b of bloquesHoy) fill(cells,b.desde,b.hasta,{t:'base',area:'CCPP',label:'CCPP'}); }
-      // Grupo A en CSV -> CCPP en bloques fijos
-      if (p.grupo==='A' && a==='CSV'){ for (const b of bloquesHoy) fill(cells,b.desde,b.hasta,{t:'cov',area:'CCPP',label:'CCPP'}); }
+      // Grupo A en CSV -> CCPP en bloques fijos, y en el almuerzo de CCPP si es quien la releva
+      if (p.grupo==='A' && a==='CSV'){ for (const b of bloquesHoy) fill(cells,b.desde,b.hasta,{t:'cov',area:'CCPP',label:'CCPP'}); if (relevo==='PC2' && !ccppCubiertaPorA) fill(cells,ccppAlm,blkLabel(blkIdx(ccppAlm)+2),{t:'cov',area:'CCPP',label:'CCPP relevo'}); }
       // almuerzo (después de relevos, el almuerzo manda)
-      const alm=P.almuerzo;
+      let alm=P.almuerzo;
+      if (pu==='SE' && R.seAlmuerza15 && tardeA) alm='15:00';
       fill(cells, blkLabel(blkIdx(alm)), blkLabel(blkIdx(alm)+2), {t:'alm',area:'ALM',label:'Almuerzo'});
     } else {
       const alm=P.almuerzo; fill(cells, blkLabel(blkIdx(alm)), blkLabel(blkIdx(alm)+2), {t:'alm',area:'ALM',label:'Almuerzo'});
@@ -643,6 +729,14 @@ function grillaDia(f){
     const rowSE=rows.find(r=>r.persona===seP); const gA=rows.find(r=>r.puesto && areaDe(r.puesto)==='CSV' && (persona(r.persona)||{}).grupo==='A');
     if (rowSE && gA && !ausenciaEn(seP,f)){ for (const b of bloquesHoy){ for (let i=blkIdx(b.desde);i<blkIdx(b.hasta);i++){ if (rowSE.cells[i].t!=='alm' && rowSE.cells[i].t!=='aus') rowSE.cells[i]={t:'cov',area:'CSV',label:gA.puesto+' cubre'}; } } }
   }
+  // apoyo a BOX (día puntual)
+  if (!fer && d>=1 && d<=5){ for (const ap of (S.apoyosBox||[])){ if (ap.fecha!==f) continue;
+    if (ap.bloque==='13'){ const rowSE=rows.find(r=>r.puesto==='SE'); if (rowSE && !ausenciaEn(rowSE.persona,f)) for (let i=blkIdx('13:00');i<blkIdx('14:00');i++) if (rowSE.cells[i].t!=='alm') rowSE.cells[i]={t:'cov',area:'BOX',label:'BOX apoyo'}; }
+    if (ap.bloque==='14'){ const rowBox=rows.find(r=>r.puesto==='BOX'); const rowPC1=rows.find(r=>r.puesto==='PC1');
+      const boxRelevando = rowBox && rowBox.cells.slice(blkIdx('14:00'),blkIdx('15:00')).some(c=>c.t==='cov'); if (!boxRelevando) continue; // BOX ya está en su puesto
+      for (let i=blkIdx('14:00');i<blkIdx('15:00');i++) if (rowBox.cells[i].t==='cov') rowBox.cells[i]={t:'base',area:'BOX',label:'BOX'};
+      if (rowPC1 && !ausenciaEn(rowPC1.persona,f)) for (let i=blkIdx('14:00');i<blkIdx('15:00');i++) if (rowPC1.cells[i].t!=='alm') rowPC1.cells[i]={t:'cov',area:'CCPP',label:'CCPP relevo'}; }
+  } }
   // excepciones (permisos personales)
   if (!fer) for (const x of S.excepciones){ const r=rows.find(r=>r.persona===x.persona); if(!r) continue; const ok = x.dia==='f' ? x.fecha===f : Number(x.dia)===d; if(!ok) continue; fill(r.cells,x.desde,x.hasta,{t:'exc',area:'EXC',label:x.motivo||'Permiso'}); }
   return {fecha:f, feriado:fer, rows, semana:w};
@@ -661,14 +755,16 @@ function alertasDia(g){
   const m1=idx((c,i)=>i<blkIdx('13:00') && c.CSV<R.minCSVManana); if (m1.length) out.push({sev:'crit',msg:`CSV con menos de ${R.minCSVManana} TENS en la mañana: ${rangos(m1)}`});
   const m2=idx((c,i)=>i>=blkIdx('13:00') && c.CSV<R.minCSVTarde); if (m2.length) out.push({sev:'warn',msg:`CSV con menos de ${R.minCSVTarde} TENS en la tarde: ${rangos(m2)}`});
   if (R.boxSiempreTens){ const b=idx(c=>c.BOX<1);
-    const relevo=b.filter(i=>R.boxRelevaCCPP && i>=blkIdx('13:00')&&i<blkIdx('14:00'));
-    const alm=b.filter(i=>i>=blkIdx('14:00')&&i<blkIdx('15:00'));
+    const rowBox=g.rows.find(r=>r.puesto==='BOX');
+    const relevo=b.filter(i=>rowBox && rowBox.cells[i].t==='cov');
+    const alm=b.filter(i=>rowBox && rowBox.cells[i].t==='alm');
     const resto=b.filter(i=>!relevo.includes(i)&&!alm.includes(i));
     if (resto.length) out.push({sev:'crit',msg:`BOX sin TENS: ${rangos(resto)}`});
     if (alm.length) out.push({sev:'warn',msg:`BOX sin relevo de almuerzo: ${rangos(alm)}`});
     if (relevo.length) out.push({sev:'info',msg:`BOX sin TENS mientras releva a CCPP: ${rangos(relevo)}`}); }
   const cc0=idx(c=>c.CCPP<1); if (cc0.length) out.push({sev:'crit',msg:`CCPP sin TENS: ${rangos(cc0)}`});
-  const cc=idx((c,i)=>c.CCPP>=1 && c.CCPP_A<1 && !(i>=blkIdx('13:00')&&i<blkIdx('14:00'))); if (cc.length) out.push({sev:'warn',msg:`CCPP cubierta solo por Grupo B: ${rangos(cc)}`});
+  const ccAlm=blkIdx((puesto('CCPP')||{}).almuerzo||'14:00');
+  const cc=idx((c,i)=>c.CCPP>=1 && c.CCPP_A<1 && !(i>=ccAlm&&i<ccAlm+2)); if (cc.length) out.push({sev:'warn',msg:`CCPP cubierta solo por Grupo B: ${rangos(cc)}`});
   for (const b of bloques){ const falt=[]; for (let i=blkIdx(b.desde);i<blkIdx(b.hasta);i++) if (cov[i].CCPP_A<2) falt.push(i); if (falt.length) out.push({sev:'warn',msg:`Grupo A incompleto en CCPP (bloque fijo ${b.desde}–${b.hasta}): ${rangos(falt)}`}); }
   const se=idx((c,i)=>i<blkIdx('13:00') && c.SE<1); if (se.length) out.push({sev:'info',msg:`Sala de espera sin TENS: ${rangos(se)}`});
   const rec=idx(c=>c.REC<1); if (rec.length){ const soloAlm=rec.every(i=>i>=blkIdx('13:00')&&i<blkIdx('14:00')); out.push({sev:soloAlm?'info':'warn',msg:`Recepción sin secretaria${soloAlm?' (almuerzo, cubre la de CCPP)':''}: ${rangos(rec)}`}); }
@@ -711,8 +807,9 @@ function sugerencias(mon, pid){
 
 /* ===================== Render: navegación ===================== */
 let view='semanas';
-function showView(v){ view=v; document.querySelectorAll('section.view').forEach(s=>s.hidden = s.id!=='v-'+v); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v)); try{location.hash=v;}catch(e){} render(); }
-function render(){ ({semanas:renderSemanas, mes:renderMes, dia:renderDia, ausencias:renderAusencias, config:renderConfig, datos:renderDatos})[view](); }
+const VIEWS=['semanas','mes','dia','consultas','ausencias','config','datos'];
+function showView(v){ if (MODE==='consulta' && ['ausencias','config','datos'].includes(v)) v='consultas'; view=v; document.querySelectorAll('section.view').forEach(s=>s.hidden = s.id!=='v-'+v); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v)); if (MODE!=='consulta'){ try{location.hash=v;}catch(e){} } render(); }
+function render(){ ({semanas:renderSemanas, mes:renderMes, dia:renderDia, consultas:renderConsultas, ausencias:renderAusencias, config:renderConfig, datos:renderDatos})[view](); }
 function alertsInto(container, list){ container.innerHTML=''; if (!list.length){ container.append(el('div',{class:'alert ok'},'Sin alertas.')); return; }
   for (const a of list){ const d=el('div',{class:'alert '+(a.sev||'warn')}, el('span',{},a.msg)); if (a.sug&&a.sug.length){ d.append(el('ul',{class:'small',style:'margin:4px 0 0;padding-left:16px'},a.sug.map(s=>el('li',{},s)))); } container.append(d); } }
 
@@ -738,7 +835,7 @@ function renderSemanas(){
         for (const p of [...personasRol(rol,false),...(rol==='TENS'?personasRol('REEMP',false):[])]){ if (!p.activo && p.id!==per) continue; const o=el('option',{value:p.id},p.corto+(p.grupo?` (${p.grupo})`:'')); if (p.id===per) o.selected=true; sel.append(o); }
         sel.addEventListener('change',()=>{ const old=ws.asig[pu.id]; ws.asig[pu.id]=sel.value; ws.manual=true; S.cambios.unshift({fecha:todayISO(),semana:w,texto:`${pu.id}: ${nombre(old)||'—'} → ${nombre(sel.value)||'—'} (edición manual)`}); save(); renderSemanas(); });
         const bad = alerts.some(a=>a.sev==='crit' && a.msg.startsWith(fmtWeek(w)) && per && a.msg.includes(nombre(per)));
-        const td=el('td',{class:'wk-cell'+(ws?.manual?' manual':'')+(bad?' bad':'')+(!per&&pu.id!=='SEC_CCPP'?' empty':'')},sel);
+        const td=el('td',{class:'wk-cell'+(ws?.manual?' manual':'')+(bad?' bad':'')+(!per&&pu.id!=='SEC_CCPP'?' empty':'')}, MODE==='consulta' ? el('span',{style:'display:block;padding:2px 4px'},nombre(per)||'—') : [sel, el('span',{class:'printname'},nombre(per)||'—')]);
         const ausD=[]; if (per) for (let i=0;i<5;i++){ const f=addDays(w,i); const a=ausenciaEn(per,f); if (a&&esLaboral(f)) ausD.push(DOW[dow(f)]+' '+a.sigla); }
         if (ausD.length) td.append(el('div',{class:'small',style:'color:var(--aus)'},ausD.join(' · ')));
         r.append(td); }
@@ -836,6 +933,9 @@ function renderAusencias(){
   // excepciones
   const rowsX=S.excepciones.map(x=>el('tr',{},el('td',{},nombre(x.persona)),el('td',{},x.dia==='f'?fmtD(x.fecha):'Cada '+['','lunes','martes','miércoles','jueves','viernes'][Number(x.dia)]),el('td',{},`${x.desde}–${x.hasta}`),el('td',{},x.motivo||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.excepciones=S.excepciones.filter(y=>y!==x);save();renderAusencias();}},'Quitar'))));
   $('#excList').innerHTML=''; $('#excList').append(rowsX.length?mk(rowsX,['Persona','Cuándo','Horario','Motivo']):el('p',{class:'muted small'},'Sin excepciones.'));
+  // apoyo BOX
+  const rowsB=[...(S.apoyosBox||[])].sort((a,b)=>a.fecha<b.fecha?1:-1).map(a=>el('tr',{},el('td',{},fmtD(a.fecha)+' '+a.fecha.slice(0,4)),el('td',{},a.bloque==='13'?'13:00–14:00 · va la TENS de SE':'14:00–15:00 · BOX se queda, PC1 releva CCPP'),el('td',{},a.nota||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.apoyosBox=S.apoyosBox.filter(y=>y!==a);save();renderAusencias();}},'Quitar'))));
+  $('#apoyoList').innerHTML=''; $('#apoyoList').append(rowsB.length?mk(rowsB,['Fecha','Tramo','Nota']):el('p',{class:'muted small'},'Sin apoyos registrados.'));
   // solicitudes
   const rowsS=[...S.solicitudes].sort((a,b)=>a.semana<b.semana?1:-1).map(s=>el('tr',{},el('td',{},nombre(s.persona)),el('td',{},fmtWeek(s.semana)),el('td',{},`${s.tipo==='preferir'?'Estar en':'No estar en'} ${s.area}`),el('td',{},s.texto||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.solicitudes=S.solicitudes.filter(y=>y!==s);save();renderAusencias();}},'Quitar'))));
   $('#solList').innerHTML=''; $('#solList').append(rowsS.length?mk(rowsS,['Persona','Semana','Pide','Detalle']):el('p',{class:'muted small'},'Sin solicitudes.'));
@@ -866,11 +966,14 @@ function renderConfig(){
   const R=C().reglas; const rb=$('#rulesBox'); rb.innerHTML='';
   const rule=(key,label,desc)=> rb.append(el('label',{class:'row',style:'align-items:flex-start'},el('input',{type:'checkbox',checked:R[key],onchange:e=>{R[key]=e.target.checked;save();toast('Regla guardada. Usa “Regenerar” en Semanas para aplicarla.');}}),el('span',{},el('strong',{},label),el('div',{class:'small muted'},desc))));
   rule('grupoAFijoPC2','Grupo A fijo en PC2','Las TENS de paliativos alternan CCPP ↔ PC2. El Grupo B alterna PC1 ↔ PC3.');
+  rule('cicloB','Ciclo fijo del Grupo B','Cada semana avanzan en el orden indicado abajo. Si falta alguien, se calcula por equidad.');
+  rb.append(el('label',{class:'row'},'Orden del ciclo ',el('input',{value:(C().cicloBOrden||[]).join(' → '),style:'width:220px',onchange:e=>{C().cicloBOrden=e.target.value.split(/→|,|>/).map(s=>s.trim().toUpperCase()).filter(Boolean);save();toast('Guardado');}})));
+  rule('seAlmuerza15','SE almuerza 15:00 lunes y jueves','Los días en que el Grupo A completo está en CCPP por la tarde, la TENS de sala de espera cubre CSV de 14 a 15 y almuerza después.');
   rule('noRepetirServicio','No repetir servicio','Nadie está dos semanas seguidas en la misma área.');
   rule('pcAlterno','Alternar computador','Cada vez que vuelve a CSV cambia de PC.');
   rule('seCubreCCPP','SE cubre el PC de CCPP','En los bloques fijos de paliativos, la TENS de sala de espera cubre el PC que queda libre.');
   rule('seRelevaDesde13','SE pasa a CSV desde las 13:00','La TENS de sala de espera releva almuerzos en CSV por la tarde.');
-  rule('boxRelevaCCPP','BOX releva a CCPP a las 13:00','La TENS de procedimientos cubre paliativos durante el almuerzo de esa TENS.');
+  rb.append(el('label',{class:'row',style:'align-items:flex-start'},el('select',{onchange:e=>{R.relevoCCPP=e.target.value;R.boxRelevaCCPP=(e.target.value==='BOX');save();toast('Regla guardada');}},...[['PC2','La del Grupo A que está en PC2 (va a CCPP a las 14 todos los días)'],['BOX','La TENS de BOX (deja BOX vacío en ese tramo)']].map(([v,l])=>{const o=el('option',{value:v},l); if((R.relevoCCPP||'PC2')===v)o.selected=true; return o;})),el('span',{},el('strong',{},'Quién cubre el almuerzo de CCPP'),el('div',{class:'small muted'},'Con PC2: BOX queda siempre con TENS en la tarde y CSV queda con 1 de 14 a 15. Con BOX: CSV queda con 2 de 14 a 15 y BOX vacío de 13 a 15 (martes, miércoles y viernes).'))));
   rule('boxSiempreTens','BOX siempre con TENS','Alerta cuando procedimientos queda sin TENS.');
   rb.append(el('label',{class:'row'},'Mínimo CSV mañana ',el('input',{type:'number',min:0,max:5,value:R.minCSVManana,style:'width:60px',onchange:e=>{R.minCSVManana=Number(e.target.value);save();}}),' tarde ',el('input',{type:'number',min:0,max:5,value:R.minCSVTarde,style:'width:60px',onchange:e=>{R.minCSVTarde=Number(e.target.value);save();}})));
   rb.append(el('label',{class:'row'},'Límite orientativo de solicitudes por persona al mes ',el('input',{type:'number',min:0,max:10,value:R.limiteSolicitudes,style:'width:60px',onchange:e=>{R.limiteSolicitudes=Number(e.target.value);save();}})));
@@ -898,10 +1001,100 @@ function renderConfig(){
 function loadEnfTxt(){ const pid=$('#enfSel').value, d=$('#enfDia').value; const pl=(C().enfermeros[pid]||{})[d]||[]; $('#enfTxt').value=pl.map(([a,b,l])=>`${a}-${b} ${l}`).join('\n'); }
 
 /* ===================== Vista Datos ===================== */
-function renderDatos(){}
 function exportJSON(){ const txt=JSON.stringify(S,null,1); $('#jsonBox').value=txt; try{ const a=document.createElement('a'); a.href='data:application/json;charset=utf-8,'+encodeURIComponent(txt); a.download=`rotativa-respaldo-${todayISO()}.json`; document.body.append(a); a.click(); a.remove(); toast('Respaldo generado. Si no se descargó, copia el texto de abajo.'); }catch(e){ toast('Copia el texto de abajo como respaldo.'); } }
 function importJSON(txt){ try{ const o=JSON.parse(txt); if (!o.config||!o.semanas) throw new Error('El archivo no parece un respaldo de esta app.'); S=o; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; save(); $('#impMsg').textContent='Respaldo importado correctamente.'; $('#impMsg').style.color='var(--ok)'; toast('Importado'); }catch(e){ $('#impMsg').textContent='No se pudo importar: '+e.message; $('#impMsg').style.color='var(--crit)'; } }
 function exportCSV(){ const n=Number($('#wkCount').value); const weeks=[]; for (let i=0;i<n;i++) weeks.push(addDays(wkFrom,7*i)); const lines=[['Puesto',...weeks.map(fmtWeek)].join(';')]; for (const pu of C().puestos) lines.push([pu.id,...weeks.map(w=>nombre(S.semanas[w]?.asig[pu.id]||''))].join(';')); const txt='﻿'+lines.join('\n'); try{ const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(txt); a.download=`rotativa-${wkFrom}.csv`; document.body.append(a); a.click(); a.remove(); }catch(e){} $('#jsonBox').value=txt; toast('CSV generado (también está en el cuadro de texto).'); }
+
+/* ===================== Consultas (respuestas determinísticas) ===================== */
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const DIAS_N = {lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6,domingo:0};
+const MESES_N = Object.fromEntries(MESES.map((m,i)=>[norm(m),i+1]));
+function pLabel(pu){ return pu ? pu.replace('AUX_','Aux ').replace('SEC_','Sec ') : '—'; }
+function pNombre(pu){ const P=puesto(pu); return P ? `${pLabel(pu)} (${P.nombre.split('·')[0].trim()})` : '—'; }
+function parseFecha(t){ // devuelve {fecha} o {semana} o {mes:'YYYY-MM'} o null
+  const hoy=todayISO();
+  if (/\bpasado manana\b/.test(t)) return {fecha:addDays(hoy,2)};
+  if (/\bmanana\b/.test(t)) return {fecha:addDays(hoy,1)};
+  if (/\bayer\b/.test(t)) return {fecha:addDays(hoy,-1)};
+  if (/\bhoy\b/.test(t)) return {fecha:hoy};
+  let m=t.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/); if (m){ let y=m[3]?Number(m[3]):fromISO(hoy).getFullYear(); if (y<100) y+=2000; return {fecha:`${y}-${pad(m[2])}-${pad(m[1])}`}; }
+  m=t.match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/); if (m && MESES_N[m[2]]){ const y=m[3]?Number(m[3]):fromISO(hoy).getFullYear(); return {fecha:`${y}-${pad(MESES_N[m[2]])}-${pad(m[1])}`}; }
+  if (/(proxima|siguiente|que viene|entrante)\s+semana|semana\s+(que viene|proxima|siguiente|entrante)/.test(t)) return {semana:addDays(mondayOf(hoy),7)};
+  if (/esta semana|la semana/.test(t) && !/semana del/.test(t)) return {semana:mondayOf(hoy)};
+  m=t.match(/semana del\s+(\d{1,2})(?:\s+de\s+([a-z]+))?/); if (m){ const mo=m[2]&&MESES_N[m[2]]?MESES_N[m[2]]:fromISO(hoy).getMonth()+1; return {semana:mondayOf(`${fromISO(hoy).getFullYear()}-${pad(mo)}-${pad(m[1])}`)}; }
+  for (const [n,d] of Object.entries(DIAS_N)){ if (new RegExp('\\b'+n+'\\b').test(t)){ const prox=/proxim|siguiente|que viene/.test(t); let delta=(d-dow(hoy)+7)%7; if (delta===0 && prox) delta=7; return {fecha:addDays(hoy,delta)}; } }
+  if (/proximo mes|mes que viene|siguiente mes/.test(t)){ const d=fromISO(hoy); return {mes:toISO(new Date(d.getFullYear(),d.getMonth()+1,1)).slice(0,7)}; }
+  for (const [n,i] of Object.entries(MESES_N)){ if (new RegExp('\\b'+n+'\\b').test(t)){ let y=fromISO(hoy).getFullYear(); if (i<fromISO(hoy).getMonth()+1) y++; return {mes:`${y}-${pad(i)}`}; } }
+  if (/\bmes\b/.test(t)) return {mes:hoy.slice(0,7)};
+  return null;
+}
+function parsePuesto(t){
+  if (/\bpc\s?1\b/.test(t)) return 'PC1'; if (/\bpc\s?2\b/.test(t)) return 'PC2'; if (/\bpc\s?3\b/.test(t)) return 'PC3';
+  if (/sala de espera|salita|afuera|\bse\b/.test(t)) return 'SE';
+  if (/\bbox\b|procedimient/.test(t)) return 'BOX';
+  if (/paliativ|ccpp/.test(t)) return 'CCPP';
+  if (/recepcion|\brec\b/.test(t)) return 'REC';
+  if (/control|signos|\bcsv\b/.test(t)) return 'CSV';
+  return null;
+}
+function parsePersona(t){ for (const p of C().personas){ const n=norm(p.nombre).split(' '); const c=norm(p.corto||''); if (c && t.includes(c.replace('.',''))) return p.id; if (n.length>=2 && t.includes(n[0]) && t.includes(n[1])) return p.id; } for (const p of C().personas){ const n=norm(p.nombre).split(' ')[0]; const dup=C().personas.filter(x=>norm(x.nombre).split(' ')[0]===n).length; if (dup===1 && new RegExp('\\b'+n+'\\b').test(t)) return p.id; } return null; }
+function resumenDiaPersona(pid, f){
+  if (!esLaboral(f)){ const fer=feriado(f); return fer ? `${fmtD(f)}: feriado (${fer.icono} ${fer.nombre}). No se trabaja.` : `${fmtD(f)}: fin de semana. No hay rotación.`; }
+  const mon=mondayOf(f); if (!S.semanas[mon]) asegurarSemanas(mon); if (!S.semanas[mon]) return `${fmtD(f)}: todavía no hay rotación para esa fecha.`;
+  const aus=ausenciaEn(pid,f); if (aus) return `${fmtD(f)}: ${nombre(pid)} tiene ${aus.sigla} (${(C().siglas.find(s=>s.sigla===aus.sigla)||{}).nombre||''})${aus.nota?' · '+aus.nota:''}.`;
+  const g=grillaDia(f); const r=g.rows.find(x=>x.persona===pid); if (!r) return `${fmtD(f)}: ${nombre(pid)} no está en la rotación.`;
+  const p=persona(pid);
+  if (p.tipo==='ENF'){ const segs=[]; let i=0; while(i<NB){ const c=r.cells[i]; let j=i+1; while(j<NB&&r.cells[j].label===c.label&&r.cells[j].t===c.t) j++; if (c.t!=='none') segs.push(`${blkLabel(i)}–${blkLabel(j)} ${c.label}${c.t==='llamado'?' (de llamado)':''}`); i=j; } return `${fmtD(f)} · ${p.corto}:\n` + (segs.length?segs.join('\n'):'Sin actividades programadas.'); }
+  if (!r.puesto) return `${fmtD(f)}: ${p.corto} no tiene puesto asignado esa semana.`;
+  const segs=[]; let i=0; while(i<NB){ const c=r.cells[i]; let j=i+1; while(j<NB&&r.cells[j].label===c.label&&r.cells[j].t===c.t) j++; segs.push(`${blkLabel(i)}–${blkLabel(j)} ${c.label}`); i=j; }
+  return `${fmtD(f)} · ${p.corto}: ${pNombre(r.puesto)}.\n` + segs.join('\n');
+}
+function responder(texto, pidSel){
+  const t=norm(texto).replace(/[¿?¡!.,;]/g,' ').replace(/\s+/g,' ').trim();
+  const pid = parsePersona(t) || pidSel; const fe=parseFecha(t); const pu=parsePuesto(t); const hoyReal=todayISO();
+  const hoy = (dow(hoyReal)===0||dow(hoyReal)===6) && !/\bhoy\b/.test(t) ? addDays(mondayOf(hoyReal),7) : hoyReal; // en fin de semana, "mi semana" apunta a la que empieza
+  const nombreP = pid ? nombre(pid) : null;
+  // ayuda
+  if (/ayuda|que puedo preguntar|ejemplos|help/.test(t)) return ejemplos();
+  // feriados
+  if (/feriado/.test(t)){ const mk=(fe&&fe.mes)||(fe&&fe.fecha?fe.fecha.slice(0,7):null)||hoy.slice(0,7); const fs=C().feriados.filter(f=>f.fecha.startsWith(mk)); return fs.length? `Feriados de ${MESES[Number(mk.slice(5))-1]}:\n`+fs.map(f=>`${f.icono} ${fmtD(f.fecha)} · ${f.nombre}`).join('\n') : `No hay feriados en ${MESES[Number(mk.slice(5))-1]}.`; }
+  // quién falta / ausentes
+  if (/quien(es)? falta|ausente|quien no esta|quienes no estan/.test(t)){ const f=(fe&&fe.fecha)||hoy; const lista=C().personas.filter(p=>p.activo&&ausenciaEn(p.id,f)).map(p=>`${p.corto}: ${ausenciaEn(p.id,f).sigla}`); return lista.length? `${fmtD(f)} · ausentes:\n`+lista.join('\n') : `${fmtD(f)}: no hay ausencias registradas.`; }
+  // de llamado
+  if (/llamado/.test(t)){ const f=(fe&&fe.fecha)||hoy; if (!esLaboral(f)) return `${fmtD(f)}: no es día laboral.`; const g=grillaDia(f); const out=[]; for (const r of g.rows){ const p=persona(r.persona); if (p.tipo!=='ENF') continue; const segs=[]; let i=0; while(i<NB){ const c=r.cells[i]; let j=i+1; while(j<NB&&r.cells[j].label===c.label&&r.cells[j].t===c.t) j++; if (c.t==='llamado') segs.push(`${blkLabel(i)}–${blkLabel(j)}`); i=j; } if (segs.length) out.push(`${p.corto}: ${segs.join(', ')}`); } return out.length? `${fmtD(f)} · de llamado en CCPP:\n`+out.join('\n') : `${fmtD(f)}: nadie de llamado registrado.`; }
+  // vacaciones / licencias de la persona
+  if (/vacacion|licencia|permiso|\bfl\b|\blm\b|\bpa\b|capacitacion|ausencias?\b/.test(t) && pid){ const as=S.ausencias.filter(a=>a.persona===pid && a.hasta>=addDays(hoy,-60)).sort((a,b)=>a.desde<b.desde?-1:1); return as.length? `${nombreP} · ausencias registradas:\n`+as.map(a=>`${a.sigla} ${fmtD(a.desde)} → ${fmtD(a.hasta)}${a.nota?' · '+a.nota:''}`).join('\n') : `${nombreP} no tiene ausencias registradas.`; }
+  // quién está en X
+  if (/\bquien/.test(t) && pu){ if (fe&&fe.semana||(!fe||fe.fecha===undefined)&&/semana/.test(t)){ const mon=(fe&&fe.semana)||mondayOf(hoy); asegurarSemanas(mon); const w=S.semanas[mon]; if(!w) return 'No hay rotación para esa semana.'; const ids=C().puestos.filter(x=>x.id===pu||x.area===pu).map(x=>`${pLabel(x.id)}: ${nombre(w.asig[x.id])||'—'}`); return `Semana ${fmtWeek(mon)} · ${pu}:\n`+ids.join('\n'); }
+    const f=(fe&&fe.fecha)||hoy; if (!esLaboral(f)) return `${fmtD(f)}: no es día laboral.`; const mon=mondayOf(f); asegurarSemanas(mon); if (!S.semanas[mon]) return 'No hay rotación para esa fecha.'; const g=grillaDia(f); const cov=g.rows.filter(r=>{ const p=persona(r.persona); return r.puesto && (r.puesto===pu||areaDe(r.puesto)===pu) && p.tipo!=='ENF'; }).map(r=>{ const p=persona(r.persona); const aus=ausenciaEn(r.persona,f); return `${pLabel(r.puesto)}: ${p.corto}${aus?' (ausente: '+aus.sigla+')':''}`; }); const extra=g.rows.filter(r=>r.cells.some(c=>c.t==='cov'&&(c.area===pu||c.label.includes(pu)))).map(r=>{ const segs=[]; let i=0; while(i<NB){ const c=r.cells[i]; let j=i+1; while(j<NB&&r.cells[j].label===c.label&&r.cells[j].t===c.t) j++; if (c.t==='cov'&&(c.area===pu||c.label.includes(pu))) segs.push(`${blkLabel(i)}–${blkLabel(j)}`); i=j; } return `${nombre(r.persona)} cubre ${segs.join(', ')}`; }); return `${fmtD(f)} · ${pu}:\n`+(cov.length?cov.join('\n'):'nadie asignado')+(extra.length?'\n'+extra.join('\n'):''); }
+  if (!pid) return 'Elige arriba quién eres o escribe el nombre en la pregunta.';
+  // cuándo me toca X
+  if (/cuando|que semana|proxima vez/.test(t) && pu){ const out=[]; let mon=mondayOf(hoy); let guard=0; while (out.length<3 && guard++<30){ asegurarSemanas(mon); const p=puestoDe(mon,pid); if (p && (p===pu||areaDe(p)===pu)) out.push(`${fmtWeek(mon)} (${pLabel(p)})`); mon=addDays(mon,7); } return out.length? `${nombreP} · próximas semanas en ${pu}:\n`+out.join('\n') : `${nombreP} no tiene ${pu} en las próximas 30 semanas (puede que no corresponda a su grupo).`; }
+  // almuerzo
+  if (/almuerz|almorz|colacion|comer/.test(t)){ const f=(fe&&fe.fecha)||hoy; if (fe&&fe.semana||/semana/.test(t)){ const mon=(fe&&fe.semana)||mondayOf(hoy); const out=[]; for (let i=0;i<5;i++){ const d=addDays(mon,i); if (!esLaboral(d)){ out.push(`${fmtD(d)}: ${feriado(d)?'feriado':'—'}`); continue; } const g=grillaDia(d); const r=g.rows.find(x=>x.persona===pid); const k=r?r.cells.findIndex(c=>c.t==='alm'):-1; out.push(`${fmtD(d)}: ${k>=0?blkLabel(k)+'–'+blkLabel(k+2):'sin almuerzo asignado'}`); } return `${nombreP} · almuerzos semana ${fmtWeek(mon)}:\n`+out.join('\n'); }
+    if (!esLaboral(f)) return `${fmtD(f)}: no es día laboral.`; const g=grillaDia(f); const r=g.rows.find(x=>x.persona===pid); const k=r?r.cells.findIndex(c=>c.t==='alm'):-1; return k>=0 ? `${fmtD(f)}: ${nombreP} almuerza ${blkLabel(k)}–${blkLabel(k+2)}${r.puesto?' (está en '+pLabel(r.puesto)+')':''}.` : `${fmtD(f)}: ${nombreP} no tiene almuerzo asignado (sin puesto o ausente).`; }
+  // mes
+  if (fe && fe.mes){ const [y,m]=fe.mes.split('-').map(Number); const last=toISO(new Date(y,m,0)); let mon=mondayOf(`${fe.mes}-01`); const out=[]; while (mon<=last){ asegurarSemanas(mon); const p=puestoDe(mon,pid); const aus=[]; for (let i=0;i<5;i++){ const d=addDays(mon,i); const a=ausenciaEn(pid,d); if (a&&esLaboral(d)) aus.push(DOW[dow(d)]+' '+a.sigla); } out.push(`${fmtWeek(mon)}: ${p?pNombre(p):'sin puesto'}${aus.length?' · '+aus.join(', '):''}`); mon=addDays(mon,7); } return `${nombreP} · ${MESES[m-1]} ${y}:\n`+out.join('\n'); }
+  // semana
+  if ((fe && fe.semana) || /semana/.test(t)){ const mon=(fe&&fe.semana)||mondayOf(hoy); asegurarSemanas(mon); const p=puestoDe(mon,pid); const out=[]; for (let i=0;i<5;i++){ const d=addDays(mon,i); if (!esLaboral(d)){ out.push(`${fmtD(d)}: ${feriado(d)?feriado(d).icono+' feriado':'—'}`); continue; } const a=ausenciaEn(pid,d); if (a){ out.push(`${fmtD(d)}: ${a.sigla}`); continue; } const g=grillaDia(d); const r=g.rows.find(x=>x.persona===pid); const esp=[]; if (r){ let i2=0; while(i2<NB){ const c=r.cells[i2]; let j=i2+1; while(j<NB&&r.cells[j].label===c.label&&r.cells[j].t===c.t) j++; if (c.t==='cov'||c.t==='exc'||(c.t==='base'&&r.puesto&&c.label!==r.puesto.replace('AUX_','').replace('SEC_',''))) esp.push(`${blkLabel(i2)}–${blkLabel(j)} ${c.label}`); i2=j; } } out.push(`${fmtD(d)}: ${p?pLabel(p):'—'}${esp.length?' · '+esp.join(', '):''}`); } return `${nombreP} · semana ${fmtWeek(mon)}: ${p?pNombre(p):'sin puesto'}\n`+out.join('\n'); }
+  // dónde estoy / qué me toca (fecha)
+  if (fe && fe.fecha) return resumenDiaPersona(pid, fe.fecha);
+  if (/donde|que me toca|en que (puesto|sala)|estoy|me toca|que hago/.test(t)) return resumenDiaPersona(pid, hoy);
+  return 'No entendí la pregunta. '+ejemplos();
+}
+function ejemplos(){ return 'Puedes preguntar, por ejemplo:\n• ¿Dónde estoy hoy? / ¿Qué me toca el jueves? / ¿Dónde estoy el 18/12?\n• Mi semana / La próxima semana / Mi mes / Enero\n• ¿A qué hora almuerzo mañana? / Mis almuerzos de la semana\n• ¿Cuándo me toca sala de espera? / ¿Cuándo me toca paliativos?\n• ¿Quién está en BOX mañana? / ¿Quién está en CSV la próxima semana?\n• ¿Quién está de llamado el viernes? / ¿Quién falta hoy? / Feriados de enero\n• ¿Dónde está Matilde el lunes? / Mis vacaciones'; }
+let qLog=[];
+function renderConsultas(){
+  const sel=$('#qPersona'); if (!sel.options.length){ sel.append(el('option',{value:''},'— elegir —')); for (const p of C().personas.filter(p=>p.activo&&['TENS','AUX','ENF','SEC','REEMP'].includes(p.tipo))) sel.append(el('option',{value:p.id},p.nombre)); try{ const v=localStorage.getItem(KEY+'_yo'); if (v && persona(v)) sel.value=v; }catch(e){} }
+  const quick=$('#qQuick'); quick.innerHTML='';
+  for (const q of ['¿Dónde estoy hoy?','¿Dónde estoy mañana?','Mi semana','La próxima semana','Mi mes','¿A qué hora almuerzo hoy?','¿Cuándo me toca sala de espera?','¿Quién está en BOX hoy?','¿Quién está de llamado hoy?','Ayuda']) quick.append(el('button',{class:'chip',type:'button',onclick:()=>preguntar(q)},q));
+}
+function preguntar(q){
+  const sel=$('#qPersona'); const pid=sel.value||null; try{ localStorage.setItem(KEY+'_yo',pid||''); }catch(e){}
+  let a; try{ a=responder(q,pid); }catch(e){ a='No pude responder esa pregunta. Prueba con otra formulación. ('+e.message+')'; }
+  const log=$('#qLog'); if (qLog.length===0) log.innerHTML=''; qLog.push([q,a]);
+  log.append(el('div',{class:'q'},q)); log.append(el('div',{class:'a'},a)); log.lastElementChild.scrollIntoView({block:'nearest'});
+}
 
 /* ===================== Eventos ===================== */
 function bind(){
@@ -921,11 +1114,12 @@ function bind(){
   $('#diaVerEnf').addEventListener('change',renderDia); $('#diaVerSec').addEventListener('change',renderDia);
   $('#fAus').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const desde=f.get('desde'), hasta=f.get('hasta'); if (hasta<desde){ toast('La fecha “hasta” es anterior a “desde”.'); return; } S.ausencias.push({id:uid(),persona:f.get('persona'),sigla:f.get('sigla'),desde,hasta,nota:f.get('nota')}); S.cambios.unshift({fecha:todayISO(),semana:mondayOf(desde),texto:`Ausencia ${f.get('sigla')} de ${nombre(f.get('persona'))} ${fmtD(desde)} → ${fmtD(hasta)}`}); save(); e.target.reset(); renderAusencias(); toast('Ausencia registrada'); });
   $('#fExc').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); if (f.get('dia')==='f'&&!f.get('fecha')){ toast('Indica la fecha.'); return; } S.excepciones.push({id:uid(),persona:f.get('persona'),dia:f.get('dia'),fecha:f.get('fecha'),desde:f.get('desde'),hasta:f.get('hasta'),motivo:f.get('motivo')}); save(); renderAusencias(); toast('Excepción registrada'); });
+  $('#fApoyo').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const fecha=f.get('fecha'); if (!esLaboral(fecha)){ toast('Esa fecha no es día laboral.'); return; } S.apoyosBox ||= []; S.apoyosBox=S.apoyosBox.filter(x=>!(x.fecha===fecha&&x.bloque===f.get('bloque'))); S.apoyosBox.push({id:uid(),fecha,bloque:f.get('bloque'),nota:f.get('nota')}); S.cambios.unshift({fecha:todayISO(),semana:mondayOf(fecha),texto:`Apoyo a BOX ${fmtD(fecha)} ${f.get('bloque')}:00–${Number(f.get('bloque'))+1}:00`}); save(); e.target.reset(); renderAusencias(); toast('Apoyo registrado'); });
   $('#fSol').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const semana=mondayOf(f.get('semana')); S.solicitudes.push({id:uid(),persona:f.get('persona'),semana,tipo:f.get('tipo'),area:f.get('area'),texto:f.get('texto')}); save(); renderAusencias(); toast('Solicitud registrada. Regenera la semana para que se considere.'); });
   $('#fSwap').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const w=mondayOf(f.get('semana')); const a=f.get('a'), b=f.get('b'); const ws=S.semanas[w]; if (!ws){ toast('Esa semana no está generada.'); return; } const pa=puestoDe(w,a), pb=puestoDe(w,b); if (!pa||!pb){ toast('Ambas personas deben tener puesto esa semana.'); return; } if (a===b) return; ws.asig[pa]=b; ws.asig[pb]=a; ws.manual=true; S.cambios.unshift({fecha:todayISO(),semana:w,texto:`Cambio entre ${nombre(a)} (${pa}) y ${nombre(b)} (${pb})${f.get('motivo')?' · '+f.get('motivo'):''}`}); save(); renderAusencias(); toast('Cambio registrado'); });
   $('#btnAddPerson').addEventListener('click',()=>{ C().personas.push({id:uid(),nombre:'Nueva persona',corto:'Nueva',tipo:'TENS',grupo:'B',activo:true}); save(); renderConfig(); });
   $('#fFer').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); C().feriados=C().feriados.filter(x=>x.fecha!==f.get('fecha')); C().feriados.push({fecha:f.get('fecha'),nombre:f.get('nombre'),icono:f.get('icono')}); save(); e.target.reset(); renderConfig(); });
-  $('#fMes').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const k=f.get('mes'); S.meses[k]={rebeca:f.get('rebeca')||'',llamado:f.get('llamado')||'',enf:f.get('enf')}; save(); renderConfig(); toast('Guardado'); });
+  $('#fMes').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const k=f.get('mes'); if (!/^\d{4}-\d{2}$/.test(k)){ toast('Escribe el mes como AAAA-MM, por ejemplo 2027-01.'); return; } S.meses[k]={rebeca:f.get('rebeca')||'',llamado:f.get('llamado')||'',enf:f.get('enf')}; save(); renderConfig(); toast('Guardado'); });
   $('#enfSel').addEventListener('change',loadEnfTxt); $('#enfDia').addEventListener('change',loadEnfTxt);
   $('#btnEnfSave').addEventListener('click',()=>{ const pid=$('#enfSel').value, d=$('#enfDia').value; const lines=$('#enfTxt').value.split('\n').map(s=>s.trim()).filter(Boolean); const out=[]; for (const l of lines){ const m=l.match(/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})\s+(.+)$/); if (!m){ toast('Línea no válida: '+l); return; } out.push([m[1].padStart(5,'0'),m[2].padStart(5,'0'),m[3]]); } C().enfermeros[pid] ||= {}; C().enfermeros[pid][d]=out; save(); toast('Guardado'); });
   $('#btnExport').addEventListener('click',exportJSON);
@@ -936,12 +1130,25 @@ function bind(){
   $('#btnResetAsk').addEventListener('click',()=>{$('#resetConfirm').hidden=false;});
   $('#btnResetNo').addEventListener('click',()=>{$('#resetConfirm').hidden=true;});
   $('#btnResetYes').addEventListener('click',()=>{ S=DEFAULT_STATE(); try{localStorage.removeItem(KEY);}catch(e){} save(); $('#resetConfirm').hidden=true; toast('Datos iniciales restablecidos'); showView('semanas'); });
-  window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (['semanas','mes','dia','ausencias','config','datos'].includes(h) && h!==view) showView(h); });
+  $('#fQ').addEventListener('submit',e=>{ e.preventDefault(); const q=$('#qText').value.trim(); if (!q) return; preguntar(q); $('#qText').value=''; });
+  $('#qPersona').addEventListener('change',()=>{ try{ localStorage.setItem(KEY+'_yo',$('#qPersona').value||''); }catch(e){} });
+  $('#btnPublicar').addEventListener('click',()=>{ S.publicadoEl=new Date().toISOString(); save(); const txt=JSON.stringify(S); $('#jsonBox').value=txt; try{ const a=document.createElement('a'); a.href='data:application/json;charset=utf-8,'+encodeURIComponent(txt); a.download='datos.json'; document.body.append(a); a.click(); a.remove(); }catch(e){} renderDatos(); toast('datos.json generado. Súbelo junto a la página.'); });
+  window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (VIEWS.includes(h) && h!==view) showView(h); });
 }
+function renderDatos(){ const p=$('#pubInfo'); if (!p) return; p.textContent = S.publicadoEl ? `Última publicación generada: ${new Date(S.publicadoEl).toLocaleString('es-CL')}.` : 'Todavía no has generado datos.json.'; if (PUB && PUB.publicadoEl) p.textContent += ` En la página publicada están los datos del ${new Date(PUB.publicadoEl).toLocaleString('es-CL')}.`; }
 
 /* ===================== Inicio ===================== */
-load(); bind();
-{ const h=(location.hash||'').slice(1); showView(['semanas','mes','dia','ausencias','config','datos'].includes(h)?h:'semanas'); }
+let PUB=null;
+async function init(){
+  load();
+  let hasLocal=false; try{ hasLocal=!!localStorage.getItem(KEY); }catch(e){}
+  try{ if (location.protocol==='file:') throw 0; const r=await fetch('datos.json',{cache:'no-store'}); if (r.ok){ const o=await r.json(); if (o&&o.config&&o.semanas) PUB=o; } }catch(e){}
+  const h=(location.hash||'').slice(1);
+  if (PUB && (h==='consulta' || !hasLocal)){ MODE='consulta'; S=PUB; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; migrar(); document.body.classList.add('consulta'); const b=$('#modoBanner'); b.hidden=false; b.textContent=`Modo consulta · rotación publicada el ${S.publicadoEl?new Date(S.publicadoEl).toLocaleDateString('es-CL'):'—'}. Solo lectura.`; if (!hasLocal){ b.append(' ', el('button',{class:'small',onclick:()=>{ try{ localStorage.setItem(KEY, JSON.stringify(PUB)); }catch(e){ toast('No se pudo guardar en este navegador'); return; } location.hash=''; location.reload(); }},'Soy la encargada: editar a partir de esta versión')); } $('#saveState').textContent='Solo consulta'; }
+  bind();
+  if (MODE==='consulta') showView('consultas'); else showView(VIEWS.includes(h)?h:'semanas');
+}
+init();
 
 </script>
 </body>
