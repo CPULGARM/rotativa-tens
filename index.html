@@ -192,8 +192,10 @@ body.consulta .edit-only{display:none!important}
       <button id="btnPrevWk" class="small">◀</button><button id="btnNextWk" class="small">▶</button>
       <span class="sp"></span>
       <button id="btnRegen" class="edit-only">Regenerar desde esta fecha</button>
+      <button id="btnImgWk" class="primary">Imagen para WhatsApp</button>
       <button id="btnPrintWk">Imprimir / PDF</button>
     </div>
+    <div id="imgOutWk" class="imgout noprint" hidden></div>
     <p class="small muted noprint" style="margin-top:6px">Cada celda se puede cambiar a mano; una barra a la izquierda marca las semanas editadas. “Regenerar” vuelve a calcular las semanas no editadas desde la fecha elegida.</p>
   </div>
   <div class="card"><h2 id="wkTitle">Rotación por semana</h2><div class="tablewrap" id="wkTable"></div></div>
@@ -995,19 +997,53 @@ function dibujarMes(){
     } });
   return cv;
 }
+function compartirImagen(cv, name, title, outSel){
+  const dataUrl=cv.toDataURL('image/png'); const bin=atob(dataUrl.split(',')[1]); const arr=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  const blob=new Blob([arr],{type:'image/png'});
+  const out=$(outSel); out.hidden=false; out.innerHTML='';
+  out.append(el('p',{class:'small muted'},'Imagen lista. En el celular: mantén presionada la imagen para guardarla o compartirla por WhatsApp. En el computador: clic derecho → guardar imagen.'));
+  out.append(el('img',{src:dataUrl,alt:title}));
+  const row=el('div',{class:'row',style:'margin-top:6px'}); out.append(row);
+  try{ row.append(el('a',{href:dataUrl,download:name,class:'small'},'Descargar imagen')); }catch(e){}
+  row.append(el('button',{class:'small',onclick:()=>{out.hidden=true;}},'Ocultar'));
+  try{ const file=new File([blob],name,{type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file],title}).catch(()=>{}); } }catch(e){}
+}
 function compartirImagenMes(){
   const cv=dibujarMes(); const [y,m]=mesCur.split('-').map(Number); const modo=$('#mesModo').value;
   const name=`rotativa-${modo==='persona'?norm(nombre($('#mesPersona').value)).replace(/\W+/g,'-')+'-':''}${mesCur}.png`;
-  const dataUrl=cv.toDataURL('image/png'); const bin=atob(dataUrl.split(',')[1]); const arr=new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
-  const blob=new Blob([arr],{type:'image/png'});
-  const out=$('#imgOut'); out.hidden=false; out.innerHTML='';
-  out.append(el('p',{class:'small muted'},'Imagen lista. En el celular: mantén presionada la imagen para guardarla o compartirla por WhatsApp. En el computador: clic derecho → guardar imagen.'));
-  const img=el('img',{src:dataUrl,alt:'Rotación del mes'}); out.append(img);
-  const row=el('div',{class:'row',style:'margin-top:6px'}); out.append(row);
-  try{ const a=el('a',{href:dataUrl,download:name,class:'small'},'Descargar imagen'); row.append(a); }catch(e){}
-  row.append(el('button',{class:'small',onclick:()=>{out.hidden=true;}},'Ocultar'));
-  try{ const file=new File([blob],name,{type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file],title:`Rotación ${MESES[m-1]} ${y}`}).catch(()=>{}); } }catch(e){}
+  compartirImagen(cv, name, `Rotación ${MESES[m-1]} ${y}`, '#imgOut');
 }
+function dibujarSemanas(){
+  const n=Number($('#wkCount').value); const weeks=[]; for (let i=0;i<n;i++) weeks.push(addDays(wkFrom,7*i)); asegurarSemanas(weeks[weeks.length-1]);
+  const grupos=[['TENS','TENS'],['AUX','Auxiliares'],['SEC','Secretarias']];
+  const filas=[]; for (const [rol,lab] of grupos){ filas.push({grupo:lab}); for (const pu of puestosRol(rol)){ if (pu.id==='SEC_CCPP' && !weeks.some(w=>S.semanas[w]?.asig[pu.id])) continue; filas.push({pu}); } }
+  const labW=300, colW=Math.max(150, Math.min(230, Math.floor(1500/n))), mx=20, headH=100, thH=70, rowH=46, grpH=34;
+  const W=mx*2+labW+n*colW; const H=headH+thH+filas.reduce((s,f)=>s+(f.grupo?grpH:rowH),0)+mx;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); const F='system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H); ctx.textBaseline='top';
+  ctx.fillStyle='#1b2430'; ctx.font='bold 34px '+F; ctx.fillText(`Rotación por semana · ${fmtWeek(weeks[0])} a ${fmtWeek(weeks[weeks.length-1])}`, mx, 30);
+  ctx.font='20px '+F; ctx.fillStyle='#5a6678'; ctx.textAlign='right'; ctx.fillText('Rotativa TENS · generado '+new Date().toLocaleDateString('es-CL'), W-mx, 40); ctx.textAlign='left';
+  const trunc=(s,maxW)=>{ if (ctx.measureText(s).width<=maxW) return s; while (s.length>1 && ctx.measureText(s+'…').width>maxW) s=s.slice(0,-1); return s+'…'; };
+  const rr=(x,y2,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y2); ctx.arcTo(x+w,y2,x+w,y2+h,r); ctx.arcTo(x+w,y2+h,x,y2+h,r); ctx.arcTo(x,y2+h,x,y2,r); ctx.arcTo(x,y2,x+w,y2,r); ctx.closePath(); };
+  // encabezado de semanas
+  let y=headH; ctx.fillStyle='#e9edf3'; ctx.fillRect(mx,y,labW+n*colW,thH); ctx.strokeStyle='#d5dbe4'; ctx.lineWidth=1; ctx.strokeRect(mx+.5,y+.5,labW+n*colW,thH);
+  ctx.fillStyle='#1b2430'; ctx.font='bold 20px '+F; ctx.fillText('Puesto', mx+10, y+12);
+  weeks.forEach((w,i)=>{ const x=mx+labW+i*colW; ctx.strokeRect(x+.5,y+.5,colW,thH); ctx.fillStyle='#1b2430'; ctx.font='bold 19px '+F; ctx.fillText(trunc(fmtWeek(w),colW-16), x+8, y+10);
+    const fer=[0,1,2,3,4].map(k=>feriado(addDays(w,k))).filter(Boolean); if (fer.length){ ctx.font='16px '+F; ctx.fillStyle='#8a6a00'; ctx.fillText(trunc(fer.map(f=>f.icono+' '+DOW[dow(f.fecha)]).join(' '),colW-16), x+8, y+40); } });
+  y+=thH;
+  for (const f of filas){
+    if (f.grupo){ ctx.fillStyle='#f3f5f8'; ctx.fillRect(mx,y,labW+n*colW,grpH); ctx.strokeRect(mx+.5,y+.5,labW+n*colW,grpH); ctx.fillStyle='#1b2430'; ctx.font='bold 18px '+F; ctx.fillText(f.grupo, mx+10, y+8); y+=grpH; continue; }
+    const pu=f.pu; ctx.fillStyle='#fff'; ctx.fillRect(mx,y,labW+n*colW,rowH); ctx.strokeRect(mx+.5,y+.5,labW,rowH);
+    const [bg,fg]=IMG_COL[pu.area]||IMG_COL.REC; const pl=pu.id.replace('AUX_','Ax ').replace('SEC_','Sc '); ctx.font='bold 16px '+F; const pw=Math.max(60, ctx.measureText(pl).width+16); rr(mx+10,y+11,pw,24,12); ctx.fillStyle=bg; ctx.fill(); ctx.fillStyle=fg; ctx.textAlign='center'; ctx.fillText(pl, mx+10+pw/2, y+14); ctx.textAlign='left';
+    ctx.fillStyle='#1b2430'; ctx.font='18px '+F; ctx.fillText(trunc(pu.nombre.split('·')[0].trim(), labW-pw-30), mx+pw+20, y+13);
+    weeks.forEach((w,i)=>{ const x=mx+labW+i*colW; ctx.strokeRect(x+.5,y+.5,colW,rowH); const per=S.semanas[w]?.asig[pu.id]||''; const aus=[]; if (per) for (let k=0;k<5;k++){ const d=addDays(w,k); const a2=ausenciaEn(per,d); if (a2&&esLaboral(d)) aus.push(DOW[dow(d)]+' '+a2.sigla); }
+      ctx.fillStyle='#1b2430'; ctx.font='19px '+F; ctx.fillText(trunc(nombre(per)||'—', colW-16), x+8, aus.length? y+6 : y+13);
+      if (aus.length){ ctx.fillStyle='#b3261e'; ctx.font='14px '+F; ctx.fillText(trunc(aus.join(' · '),colW-16), x+8, y+28); } });
+    y+=rowH;
+  }
+  return cv;
+}
+function compartirImagenSemanas(){ const cv=dibujarSemanas(); compartirImagen(cv, `rotativa-semanas-${wkFrom}.png`, `Rotación semanas desde ${fmtWeek(wkFrom)}`, '#imgOutWk'); }
 
 /* ===================== Vista Día ===================== */
 let diaCur = todayISO();
@@ -1225,6 +1261,7 @@ function bind(){
   $('#btnRegen').addEventListener('click',()=>{ const box=$('#wkAlerts'); box.innerHTML=''; box.append(el('div',{class:'confirm'},el('span',{},`Regenerar desde ${fmtWeek(wkFrom)}. ¿Incluir también las semanas editadas a mano?`),el('button',{class:'small',onclick:()=>{regenerarDesde(wkFrom,false);save();renderSemanas();toast('Regenerado (se respetaron las editadas)');}},'Solo automáticas'),el('button',{class:'small danger',onclick:()=>{regenerarDesde(wkFrom,true);save();renderSemanas();toast('Regenerado todo');}},'Todas'),el('button',{class:'small',onclick:renderSemanas},'Cancelar'))); });
   for (const id of ['#btnPrintWk','#btnPrintMes','#btnPrintDia']) $(id).addEventListener('click',()=>{ try{ window.print(); }catch(e){} });
   $('#btnImgMes').addEventListener('click',compartirImagenMes);
+  $('#btnImgWk').addEventListener('click',compartirImagenSemanas);
   $('#btnPrevMes').addEventListener('click',()=>{ const [y,m]=mesCur.split('-').map(Number); const d=new Date(y,m-2,1); mesCur=toISO(d).slice(0,7); renderMes(); });
   $('#btnNextMes').addEventListener('click',()=>{ const [y,m]=mesCur.split('-').map(Number); const d=new Date(y,m,1); mesCur=toISO(d).slice(0,7); renderMes(); });
   $('#mesModo').addEventListener('change',renderMes); $('#mesPersona').addEventListener('change',renderMes);
