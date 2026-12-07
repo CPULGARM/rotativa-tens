@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rotativa TENS Policlínico</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: barra superior fija con pestañas; cada vista es una tabla operable, con resumen y alertas antes del detalle. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --surface2:#e9edf3; --fg:#1b2430; --muted:#5a6678; --line:#d5dbe4;
+  --accent:#0d6b86; --accent-fg:#ffffff; --accent-soft:#dcedf3;
+  --ok:#1f7a4d; --warn:#9a6500; --warn-bg:#fff4d6; --crit:#b3261e; --crit-bg:#fde4e2;
+  --csv:#2d62c9; --csv-bg:#dbe5fb; --se:#b86e00; --se-bg:#fbe8c8; --box:#6d3fc2; --box-bg:#e8dcfa;
+  --ccpp:#1e7f5c; --ccpp-bg:#d5f0e3; --rec:#5c6675; --rec-bg:#e4e8ee; --alm:#8a94a6; --alm-bg:#f0f2f5;
+  --aus:#b3261e; --aus-bg:#fde4e2; --fer:#8a6a00; --fer-bg:#fff6cc; --enf:#3b5b7a; --enf-bg:#e2ebf4; --llam:#a3488d; --llam-bg:#f6e0f0;
+  --radius:8px; --font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141a22; --surface:#1d2530; --surface2:#27313e; --fg:#e8edf3; --muted:#a2adbd; --line:#36414f;
+  --accent:#5fb8d6; --accent-fg:#0f1a20; --accent-soft:#1f3a45;
+  --ok:#6fcf97; --warn:#f0c060; --warn-bg:#3d3214; --crit:#f08a82; --crit-bg:#4a2320;
+  --csv:#8fb2ff; --csv-bg:#223659; --se:#f0b25a; --se-bg:#4a3414; --box:#c3a2ff; --box-bg:#3a2a5e;
+  --ccpp:#7bdcb0; --ccpp-bg:#1b4535; --rec:#b0bac8; --rec-bg:#2d3642; --alm:#8a94a6; --alm-bg:#222a35;
+  --aus:#f08a82; --aus-bg:#4a2320; --fer:#f0d060; --fer-bg:#3d3614; --enf:#a9c4de; --enf-bg:#263548; --llam:#e6a2d4; --llam-bg:#45253d;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#141a22; --surface:#1d2530; --surface2:#27313e; --fg:#e8edf3; --muted:#a2adbd; --line:#36414f;
+  --accent:#5fb8d6; --accent-fg:#0f1a20; --accent-soft:#1f3a45;
+  --ok:#6fcf97; --warn:#f0c060; --warn-bg:#3d3214; --crit:#f08a82; --crit-bg:#4a2320;
+  --csv:#8fb2ff; --csv-bg:#223659; --se:#f0b25a; --se-bg:#4a3414; --box:#c3a2ff; --box-bg:#3a2a5e;
+  --ccpp:#7bdcb0; --ccpp-bg:#1b4535; --rec:#b0bac8; --rec-bg:#2d3642; --alm:#8a94a6; --alm-bg:#222a35;
+  --aus:#f08a82; --aus-bg:#4a2320; --fer:#f0d060; --fer-bg:#3d3614; --enf:#a9c4de; --enf-bg:#263548; --llam:#e6a2d4; --llam-bg:#45253d;
+  color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font);font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:18px;font-weight:700}
+h2{font-size:16px;font-weight:700}
+h3{font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+p{margin:0}
+a{color:var(--accent)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.danger{color:var(--crit);border-color:var(--crit)}
+button.small{padding:3px 8px;font-size:12px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select,input,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+textarea{width:100%;min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand .sub{color:var(--muted);font-size:13px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 10px;white-space:nowrap;color:var(--muted)}
+nav.tabs button.active{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px;max-width:1400px;margin:0 auto}
+section.view{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .sp{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.tablewrap{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface2);font-weight:600;position:sticky;top:0}
+td.lbl,th.lbl{position:sticky;left:0;background:var(--surface2);z-index:1;min-width:120px;font-weight:600}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.a-CSV{background:var(--csv-bg);color:var(--csv)} .a-SE{background:var(--se-bg);color:var(--se)} .a-BOX{background:var(--box-bg);color:var(--box)}
+.a-CCPP{background:var(--ccpp-bg);color:var(--ccpp)} .a-REC{background:var(--rec-bg);color:var(--rec)} .a-ALM{background:var(--alm-bg);color:var(--alm)}
+.a-AUS{background:var(--aus-bg);color:var(--aus)} .a-FER{background:var(--fer-bg);color:var(--fer)} .a-ENF{background:var(--enf-bg);color:var(--enf)} .a-LLAM{background:var(--llam-bg);color:var(--llam)} .a-EXC{background:var(--warn-bg);color:var(--warn)}
+.a-none{background:transparent;color:var(--muted)}
+.alerts{display:flex;flex-direction:column;gap:6px}
+.alert{display:flex;gap:8px;padding:6px 10px;border-radius:6px;border-left:4px solid var(--warn);background:var(--warn-bg);font-size:13px}
+.alert.crit{border-left-color:var(--crit);background:var(--crit-bg)}
+.alert.info{border-left-color:var(--accent);background:var(--accent-soft)}
+.alert.ok{border-left-color:var(--ok);background:var(--surface2)}
+.muted{color:var(--muted)} .small{font-size:12px}
+.wk-cell select{width:100%;min-width:110px;border-color:transparent;background:transparent;padding:2px 4px}
+.wk-cell select:hover{border-color:var(--line)}
+.wk-cell.manual{box-shadow:inset 3px 0 0 var(--accent)}
+.wk-cell.bad{background:var(--crit-bg)}
+.wk-cell.empty{background:var(--warn-bg)}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:6px}
+.cal .d{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px;min-height:92px;font-size:12px}
+.cal .d.off{background:var(--surface2);opacity:.6}
+.cal .d.fer{background:var(--fer-bg);border-color:var(--fer)}
+.cal .d .n{font-weight:700;display:flex;justify-content:space-between;gap:6px}
+.cal .d .n .wk{font-weight:400;color:var(--muted)}
+.cal .d ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.cal .d li{display:flex;gap:6px;align-items:baseline}
+.cal .d li .p{min-width:36px;font-weight:600;color:var(--muted)}
+.cal .d .fericon{font-size:22px;text-align:center;margin-top:8px}
+.cal .d.hasalert{box-shadow:inset 0 0 0 2px var(--crit)}
+.calwrap{overflow-x:auto}
+.dia table td{padding:2px 3px;font-size:11px;white-space:nowrap}
+.dia th.t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;padding:4px 2px;text-align:left}
+.dia td.blk{min-width:34px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+form.inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+form.inline label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+form.inline label > *{font-size:13px;color:var(--fg)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.counts td.num{text-align:right}
+.counts td.hi{background:var(--warn-bg)}
+.badge{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--surface2);color:var(--muted)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px dashed var(--crit);border-radius:6px}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+details summary{cursor:pointer;font-weight:600}
+.person-list{display:flex;flex-direction:column;gap:6px}
+.person{display:grid;grid-template-columns:1.4fr .8fr .6fr .5fr .6fr 1fr auto;gap:6px;align-items:center;font-size:13px}
+@media (max-width:700px){.person{grid-template-columns:1fr 1fr;}.cal{grid-template-columns:repeat(5,150px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  header.top,.noprint,.toolbar,nav.tabs{display:none!important}
+  body{background:#fff;color:#000;font-size:11px}
+  main{padding:0;max-width:none}
+  .card{border:0;padding:0}
+  th,td{border:1px solid #999}
+  .tablewrap,.calwrap{overflow:visible}
+  .cal{grid-template-columns:repeat(5,1fr)}
+  section.view[hidden]{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><h1>Rotativa TENS</h1><span class="sub">Policlínico · rotación semanal por puesto</span><span class="sp" style="flex:1"></span><span id="saveState" class="small muted">Guardado en este navegador</span></div>
+  <nav class="tabs" id="tabs">
+    <button data-v="semanas" class="active">Semanas</button>
+    <button data-v="mes">Mes</button>
+    <button data-v="dia">Día</button>
+    <button data-v="ausencias">Ausencias y cambios</button>
+    <button data-v="config">Configuración</button>
+    <button data-v="datos">Respaldo y salida</button>
+  </nav>
+</div></header>
+<main>
+
+<!-- ===== SEMANAS ===== -->
+<section class="view" id="v-semanas">
+  <div class="card">
+    <div class="toolbar noprint">
+      <label>Desde <input type="date" id="wkFrom"></label>
+      <label>Semanas <select id="wkCount"><option>4</option><option>6</option><option selected>8</option><option>12</option><option>16</option><option>26</option></select></label>
+      <button id="btnPrevWk" class="small">◀</button><button id="btnNextWk" class="small">▶</button>
+      <span class="sp"></span>
+      <button id="btnRegen">Regenerar desde esta fecha</button>
+      <button id="btnPrintWk">Imprimir / PDF</button>
+    </div>
+    <p class="small muted noprint" style="margin-top:6px">Cada celda se puede cambiar a mano; una barra a la izquierda marca las semanas editadas. “Regenerar” vuelve a calcular las semanas no editadas desde la fecha elegida.</p>
+  </div>
+  <div class="card"><h2 id="wkTitle">Rotación por semana</h2><div class="tablewrap" id="wkTable"></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Alertas de las semanas en pantalla</h3><div class="alerts" id="wkAlerts" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Equidad acumulada (semanas por puesto)</h3><p class="small muted" id="cntNote"></p><div class="tablewrap counts" id="wkCounts" style="margin-top:8px"></div></div>
+  </div>
+</section>
+
+<!-- ===== MES ===== -->
+<section class="view" id="v-mes" hidden>
+  <div class="card">
+    <div class="toolbar noprint">
+      <button id="btnPrevMes" class="small">◀</button><strong id="mesTitle"></strong><button id="btnNextMes" class="small">▶</button>
+      <label>Ver <select id="mesModo"><option value="puestos">Todos los puestos</option><option value="persona">Una persona</option></select></label>
+      <select id="mesPersona" hidden></select>
+      <span class="sp"></span>
+      <button id="btnPrintMes">Imprimir / PDF</button>
+    </div>
+  </div>
+  <div class="card"><h2 id="mesH2"></h2><div class="calwrap"><div class="cal" id="mesCal"></div></div></div>
+  <div class="card"><h3>Alertas del mes</h3><div class="alerts" id="mesAlerts" style="margin-top:8px"></div></div>
+</section>
+
+<!-- ===== DIA ===== -->
+<section class="view" id="v-dia">
+  <div class="card">
+    <div class="toolbar noprint">
+      <button id="btnPrevDia" class="small">◀</button><input type="date" id="diaFecha"><button id="btnNextDia" class="small">▶</button>
+      <label><input type="checkbox" id="diaVerEnf" checked> Enfermeros</label>
+      <label><input type="checkbox" id="diaVerSec" checked> Secretarias</label>
+      <span class="sp"></span>
+      <button id="btnPrintDia">Imprimir / PDF</button>
+    </div>
+  </div>
+  <div class="card dia"><h2 id="diaTitle"></h2><div class="tablewrap" id="diaTable" style="margin-top:8px"></div>
+    <div class="legend small" style="margin-top:8px">
+      <span class="pill a-CSV">CSV</span><span class="pill a-SE">SE</span><span class="pill a-BOX">BOX</span><span class="pill a-CCPP">CCPP</span><span class="pill a-REC">REC</span><span class="pill a-ALM">Almuerzo</span><span class="pill a-AUS">Ausencia</span><span class="pill a-EXC">Permiso</span><span class="pill a-ENF">Enfermero</span><span class="pill a-LLAM">De llamado</span><span class="pill a-FER">Feriado</span>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Cobertura por bloque</h3><div class="tablewrap" id="diaCob" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Alertas del día</h3><div class="alerts" id="diaAlerts" style="margin-top:8px"></div></div>
+  </div>
+</section>
+
+<!-- ===== AUSENCIAS Y CAMBIOS ===== -->
+<section class="view" id="v-ausencias" hidden>
+  <div class="card">
+    <h2>Ausencias</h2>
+    <p class="small muted">Vacaciones, permisos, licencias y capacitaciones. Quedan marcadas en la rotación y, si afectan una semana, abajo aparece la sugerencia de reemplazo.</p>
+    <form class="inline" id="fAus" style="margin-top:8px">
+      <label>Persona <select name="persona" id="ausPersona"></select></label>
+      <label>Tipo <select name="sigla" id="ausSigla"></select></label>
+      <label>Desde <input type="date" name="desde" required></label>
+      <label>Hasta <input type="date" name="hasta" required></label>
+      <label>Nota <input name="nota" placeholder="opcional"></label>
+      <button class="primary" type="submit">Agregar</button>
+    </form>
+    <div class="tablewrap" id="ausList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Horarios personales fijos (excepciones)</h2>
+    <p class="small muted">Por ejemplo: sale los miércoles a las 15:30. Se repiten cada semana o se aplican a una fecha.</p>
+    <form class="inline" id="fExc" style="margin-top:8px">
+      <label>Persona <select name="persona" id="excPersona"></select></label>
+      <label>Día <select name="dia"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="f">Solo una fecha</option></select></label>
+      <label>Fecha (si aplica) <input type="date" name="fecha"></label>
+      <label>Desde <input type="time" name="desde" value="15:30" required></label>
+      <label>Hasta <input type="time" name="hasta" value="17:00" required></label>
+      <label>Motivo <input name="motivo" placeholder="Permiso"></label>
+      <button class="primary" type="submit">Agregar</button>
+    </form>
+    <div class="tablewrap" id="excList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Solicitudes de las TENS</h2>
+    <p class="small muted">Pedidos antes de armar la rotación. El límite es orientativo: solo avisa, no bloquea.</p>
+    <form class="inline" id="fSol" style="margin-top:8px">
+      <label>Persona <select name="persona" id="solPersona"></select></label>
+      <label>Semana (lunes) <input type="date" name="semana" required></label>
+      <label>Pide <select name="tipo"><option value="preferir">Estar en</option><option value="evitar">No estar en</option></select></label>
+      <label>Área <select name="area"><option>CSV</option><option>SE</option><option>BOX</option><option>CCPP</option></select></label>
+      <label>Detalle <input name="texto" placeholder="opcional"></label>
+      <button class="primary" type="submit">Agregar</button>
+    </form>
+    <div class="tablewrap" id="solList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Cambio de puesto entre compañeras</h2>
+    <p class="small muted">Intercambia los puestos de dos personas en una semana y lo deja registrado.</p>
+    <form class="inline" id="fSwap" style="margin-top:8px">
+      <label>Semana (lunes) <input type="date" name="semana" required></label>
+      <label>Persona A <select name="a" id="swapA"></select></label>
+      <label>Persona B <select name="b" id="swapB"></select></label>
+      <label>Motivo <input name="motivo" placeholder="opcional"></label>
+      <button class="primary" type="submit">Intercambiar</button>
+    </form>
+    <h3 style="margin-top:12px">Registro de cambios</h3>
+    <div class="tablewrap" id="cambiosList" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<!-- ===== CONFIGURACION ===== -->
+<section class="view" id="v-config" hidden>
+  <div class="card">
+    <h2>Personas</h2>
+    <p class="small muted">Las TENS se rotan por grupo. Marca “Incompatible con” para que dos personas no queden juntas en la misma área.</p>
+    <div class="person-list" id="personList" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><button id="btnAddPerson">Agregar persona</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Reglas</h2>
+      <div id="rulesBox" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Puestos y almuerzo</h2>
+      <p class="small muted">Hora de inicio del almuerzo (1 hora) según puesto.</p>
+      <div class="tablewrap" id="puestosBox" style="margin-top:8px"></div>
+      <h3 style="margin-top:12px">Bloques fijos de CCPP (Grupo A completo)</h3>
+      <div id="ccppBox" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Feriados</h2>
+      <p class="small muted">Ese día no se planifica nada y la semana sigue igual.</p>
+      <form class="inline" id="fFer" style="margin-top:8px">
+        <label>Fecha <input type="date" name="fecha" required></label>
+        <label>Nombre <input name="nombre" required></label>
+        <label>Ícono <select name="icono"><option>🎉</option><option>✝️</option><option>🇨🇱</option><option>🎄</option><option>🎆</option><option>🕊️</option><option>🌼</option><option>⛵</option><option>🗳️</option></select></label>
+        <button class="primary" type="submit">Agregar</button>
+      </form>
+      <div class="tablewrap" id="ferList" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Fechas mensuales</h2>
+      <p class="small muted">Viernes en que Rebeca no está (fuero) y viernes de la enfermera de llamado 08:30–13:00.</p>
+      <form class="inline" id="fMes" style="margin-top:8px">
+        <label>Mes <input type="month" name="mes" required></label>
+        <label>Viernes sin Rebeca <input type="date" name="rebeca"></label>
+        <label>Viernes de llamado <input type="date" name="llamado"></label>
+        <label>Enfermera de llamado <select name="enf" id="mesEnf"></select></label>
+        <button class="primary" type="submit">Guardar</button>
+      </form>
+      <div class="tablewrap" id="mesList" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Programación fija de enfermeros</h2>
+    <p class="small muted">Cargada desde la programación 2027. Cada línea: <code>HH:MM-HH:MM Actividad</code>. Las actividades que contengan “CCPP” se muestran como “de llamado” si la persona está marcada así.</p>
+    <div class="row" style="margin-top:8px"><label>Enfermero <select id="enfSel"></select></label><label>Día <select id="enfDia"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option></select></label><button id="btnEnfSave" class="primary">Guardar día</button></div>
+    <textarea id="enfTxt" style="margin-top:8px"></textarea>
+  </div>
+</section>
+
+<!-- ===== DATOS ===== -->
+<section class="view" id="v-datos" hidden>
+  <div class="grid2">
+    <div class="card">
+      <h2>Respaldo</h2>
+      <p class="small muted">Todo se guarda automáticamente en este navegador. Para cambiar de equipo o guardar una copia, exporta el respaldo (JSON) y luego impórtalo en el otro dispositivo.</p>
+      <div class="row" style="margin-top:10px"><button id="btnExport" class="primary">Descargar respaldo JSON</button><button id="btnCopyJson">Copiar JSON</button></div>
+      <h3 style="margin-top:14px">Importar</h3>
+      <div class="row" style="margin-top:6px"><input type="file" id="impFile" accept="application/json,.json"><button id="btnImportTxt">Importar desde el texto de abajo</button></div>
+      <textarea id="jsonBox" placeholder="Pega aquí un respaldo JSON para importarlo, o usa “Copiar JSON” para copiar el actual." style="margin-top:8px"></textarea>
+      <div id="impMsg" class="small" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>Compartir</h2>
+      <p class="small muted">Para WhatsApp: abre la vista Mes o Semanas y usa “Imprimir / PDF” (en el celular, elige “Guardar como PDF”). La vista “Una persona” del mes sirve para enviar a cada TENS su rotación.</p>
+      <div class="row" style="margin-top:10px"><button id="btnCsv">Descargar CSV de las semanas en pantalla</button></div>
+      <h3 style="margin-top:14px">Borrar todo</h3>
+      <p class="small muted">Elimina la rotación, ausencias y configuración de este navegador y vuelve a los datos iniciales.</p>
+      <div class="row" style="margin-top:6px"><button id="btnResetAsk" class="danger">Restablecer datos iniciales</button></div>
+      <div id="resetConfirm" class="confirm" hidden style="margin-top:8px"><span>¿Seguro? Esto no se puede deshacer.</span><button id="btnResetYes" class="danger">Sí, borrar</button><button id="btnResetNo">Cancelar</button></div>
+    </div>
+  </div>
+  <div class="card"><h3>Acerca de</h3><p class="small muted" style="margin-top:6px">Rotativa TENS v1 · archivo único sin servidor. Los datos nunca salen de este navegador salvo que exportes un respaldo.</p></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+/* ===================== Datos iniciales ===================== */
+const ENF_PLANTILLAS = {"rebeca":{"1":[["08:30","13:00","Visita Domiciliaria"],["13:00","13:30","GESTIÓN DE CASO"],["14:00","17:00","Visita Domiciliaria"],["17:00","17:30","GESTIÓN DE CASO"]],"2":[["08:30","10:30","Contacto telefónico"],["10:30","11:30","Consulta Nueva"],["11:30","13:30","Consulta Control"],["14:00","14:30","Contacto telefónico"],["14:30","16:30","Consulta Control"],["16:30","17:30","GESTIÓN DE CASO"]],"3":[["08:30","09:00","Contacto telefónico"],["09:00","10:00","Reunión Clínica"],["10:00","10:30","Contacto telefónico"],["10:30","11:30","Consulta Nueva"],["11:30","13:30","Consulta Control"],["14:00","14:30","Contacto telefónico"],["14:30","16:30","Consulta Control"],["16:30","17:30","GESTIÓN DE CASO"]],"4":[["08:30","13:30","Fuero Gremial"],["14:00","17:30","Fuero Gremial"]],"5":[["08:30","09:30","Contacto telefónico"],["09:30","10:30","Consulta Nueva"],["10:30","13:00","Consulta Control"],["13:00","13:30","Fuero Gremial"],["14:00","15:30","Fuero Gremial"],["15:30","16:30","Reunión Técnica Administrativa"]]},"camila":{"1":[["08:00","10:00","Contacto telefónico"],["10:00","11:00","Consulta nueva"],["11:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"2":[["08:00","09:30","Contacto telefónico"],["09:30","10:30","Consulta nueva"],["10:30","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"3":[["08:00","09:00","Contacto telefónico"],["09:00","10:00","Reunión Clínica"],["10:00","10:30","Contacto telefónico"],["10:30","11:00","Consulta Control"],["11:00","12:00","Consulta Nueva"],["12:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"4":[["08:00","10:00","Contacto telefónico"],["10:00","11:00","Consulta nueva"],["11:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"5":[["08:00","08:30","GESTIÓN DE CASOS"],["08:30","13:00","Visita Domiciliaria"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:00","Reunión Técnica Administrativa"]]},"dtapia":{"1":[["08:00","09:30","DAI-TRC"],["09:30","13:00","TERAPIA BIOLÓGICA"],["13:00","14:00","ASMA"],["14:30","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"2":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"3":[["08:00","10:00","MARCAPASOS CONTROL 15 DÍAS"],["10:00","12:30","MARCAPASOS REPETIDO"],["12:30","13:30","GESTIÓN DE CASO DAI-TRC"],["14:00","15:00","MARCAPASOS REPETIDO"],["15:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"4":[["08:00","09:30","REUNIÓN CLÍNICA ASMA"],["09:30","12:00","TERAPIA BIOLÓGICA"],["12:00","13:00","ASMA"],["13:30","14:30","TERAPIA BIOLÓGICA"],["14:30","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"5":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","14:00","ATENCIÓN DE ENLACE"],["14:30","15:00","HOLTER"],["15:00","16:00","Reunión Técnica Administrativa"]]},"spaez":{"1":[["07:00","09:30","HOLTER"],["09:30","10:30","DAI-TRC NUEVA"],["10:30","13:00","DAI-TRC REPETIDA"],["13:30","14:00","GESTIÓN DE CASO DAI-TRC"],["14:00","15:30","DAI-TRC REPETIDA"],["15:30","16:00","GESTIÓN DE CASO DAI-TRC"]],"2":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","09:30","DAI-TRC NUEVA"],["09:30","12:30","DAI-TRC REPETIDA"],["12:30","13:00","GESTIÓN DE CASO DAI-TRC"],["13:30","14:00","MARCAPASO NUEVO"],["14:00","15:00","MARCAPASO REPETIDO"],["15:00","16:00","GESTIÓN DE CASO MCP"]],"3":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","09:30","DAI-TRC NUEVA"],["09:30","12:00","DAI-TRC REPETIDA"],["12:00","13:00","TELEMEDICINA DAI-TRC"],["13:30","14:00","GESTIÓN DE CASO DAI-TRC"],["14:00","15:00","TELEMEDICINA DAI-TRC"],["15:00","16:00","GESTIÓN DE CASO DAI-TRC"]],"4":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","10:30","TBC"],["10:30","11:00","GESTIÓN DE CASO TBC"],["11:00","13:00","Reunión Clínica TBC"],["13:30","16:00","GESTIÓN DE CASO TBC"]],"5":[["08:00","09:30","Interconsulta en sala MCP"],["09:30","13:00","HOLTER"],["13:30","15:00","HOLTER"],["15:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]},"fbello":{"1":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA POA"],["11:00","12:00","GESTIÓN DE CASO POA"],["12:00","13:30","Reunión Clínica FQ"],["14:00","15:30","CONSULTA CCPP"],["15:30","17:00","GESTÓN DE CASO CCPP"]],"2":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA FQ"],["11:00","13:30","GESTIÓN DE CASO FQ"],["14:00","15:30","CONSULTA POA"],["15:30","17:00","GESTIÓN DE CASO POA"]],"3":[["08:00","14:00","CONSULTA HAP"],["14:30","17:00","GESTIÓN DE CASO HAP"]],"4":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA FQ"],["11:00","13:30","GESTIÓN DE CASO FQ"],["14:00","15:30","CONSULTA CCPP"],["15:30","17:00","GESTÓN DE CASO CCPP"]],"5":[["08:00","09:30","GESTÓN DE CASO CCPP"],["09:30","10:30","CONSULTA FQ"],["10:30","13:30","GESTIÓN DE CASO HAP"],["14:00","15:00","GESTIÓN DE CASO HAP"],["15:00","16:00","Reunión Técnica Administrativa"]]},"msoto":{"1":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"2":[["08:00","10:00","MARCAPASOS CONTROL 15 DÍAS"],["10:00","13:00","MARCAPASOS REPETIDO"],["13:00","13:30","GESTIÓN DE CASO MCP"],["14:00","16:30","MARCAPASOS REPETIDO"],["16:30","17:00","GESTIÓN DE CASO MCP"]],"3":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN DE CASO MCP"]],"4":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"5":[["08:00","09:00","HOLTER"],["09:00","11:00","MARCAPASOS CONTROL 15 DÍAS"],["11:00","14:00","MARCAPASOS REPETIDO"],["14:30","15:00","REVISIÓN CARRO DE PARO"],["15:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]},"fpulgar":{"1":[["08:00","09:00","REUNIÓN CLÍNICA FP"],["09:00","12:30","CONSULTA FP"],["12:30","13:00","GESTIÓN DE CASO FP"],["13:30","15:00","GESTIÓN DE CASO FP"],["15:00","16:00","CONSULTA POA"],["16:00","17:00","GESTIÓN DE CASO POA"]],"2":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"3":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"4":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"5":[["08:00","09:00","REUNIÓN CLÍNICA POA"],["09:00","12:30","GESTIÓN DE CASO POA"],["13:00","14:00","GESTIÓN CUIDADO DE LA PIEL"],["14:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]}};
+
+const DEFAULT_CONFIG = () => ({
+  version: 1,
+  inicio: '2026-12-14',
+  contarDesde: '2026-12-14',
+  personas: [
+    {id:'paula', nombre:'Paula Aguirre', corto:'Paula', tipo:'TENS', grupo:'A', activo:true},
+    {id:'chantal', nombre:'Chantal Robert', corto:'Chantal', tipo:'TENS', grupo:'A', activo:true},
+    {id:'priscila', nombre:'Priscila Taylor', corto:'Priscila', tipo:'TENS', grupo:'B', activo:true},
+    {id:'dgallardo', nombre:'Danitza Gallardo', corto:'Danitza G.', tipo:'TENS', grupo:'B', activo:true},
+    {id:'matilde', nombre:'Matilde Silva', corto:'Matilde', tipo:'TENS', grupo:'B', activo:true},
+    {id:'coviedo', nombre:'Claudia Oviedo', corto:'Claudia O.', tipo:'TENS', grupo:'B', activo:true},
+    {id:'moises', nombre:'Moisés Ruiz', corto:'Moisés', tipo:'AUX', grupo:'', activo:true},
+    {id:'crivas', nombre:'Claudia Rivas', corto:'Claudia R.', tipo:'AUX', grupo:'', activo:true},
+    {id:'camila', nombre:'Camila González', corto:'Camila', tipo:'ENF', grupo:'', activo:true, nota:'CCPP · fuero maternal, L–J hasta 16:00, V hasta 15:00'},
+    {id:'rebeca', nombre:'Rebeca Osorio', corto:'Rebeca', tipo:'ENF', grupo:'', activo:true, nota:'CCPP · fuero gremial jueves y un viernes al mes'},
+    {id:'msoto', nombre:'Marcelo Soto', corto:'Marcelo', tipo:'ENF', grupo:'', activo:true, nota:'BOX mañana y volante CSV: L, Mi, J'},
+    {id:'dtapia', nombre:'Danitza Tapia', corto:'Danitza T.', tipo:'ENF', grupo:'', activo:true, nota:'BOX mañana y volante CSV: Ma, V'},
+    {id:'fbello', nombre:'Francisca Bello', corto:'Francisca B.', tipo:'ENF', grupo:'', activo:true, llamado:true, nota:'De llamado CCPP: L y J tarde, V mañana'},
+    {id:'spaez', nombre:'Sebastián Páez', corto:'Sebastián', tipo:'ENF', grupo:'', activo:true, nota:'Autónomo · Holter L temprano y V'},
+    {id:'fpulgar', nombre:'Francisca Pulgar', corto:'Francisca P.', tipo:'ENF', grupo:'', activo:true, nota:'Autónoma'},
+    {id:'marisol', nombre:'Marisol Muñoz', corto:'Marisol', tipo:'SEC', grupo:'', activo:true, fijo:'REC'},
+    {id:'crojas', nombre:'Carolina Rojas', corto:'Carolina', tipo:'SEC', grupo:'', activo:false, nota:'Con licencia'},
+    {id:'sec3', nombre:'Secretaria por confirmar', corto:'Sec. 3', tipo:'SEC', grupo:'', activo:false, nota:'Aún no se incorpora'},
+  ],
+  incompatibles: [],
+  puestos: [
+    {id:'PC1', nombre:'Control signos vitales · PC1', area:'CSV', rol:'TENS', almuerzo:'13:00'},
+    {id:'PC2', nombre:'Control signos vitales · PC2', area:'CSV', rol:'TENS', almuerzo:'13:00'},
+    {id:'PC3', nombre:'Control signos vitales · PC3', area:'CSV', rol:'TENS', almuerzo:'14:00'},
+    {id:'SE', nombre:'Sala de espera', area:'SE', rol:'TENS', almuerzo:'14:00'},
+    {id:'BOX', nombre:'Box de procedimientos', area:'BOX', rol:'TENS', almuerzo:'14:00'},
+    {id:'CCPP', nombre:'Cuidados paliativos', area:'CCPP', rol:'TENS', almuerzo:'13:00'},
+    {id:'AUX_CSV', nombre:'Auxiliar · CSV', area:'CSV', rol:'AUX', almuerzo:'13:00'},
+    {id:'AUX_BOX', nombre:'Auxiliar · BOX', area:'BOX', rol:'AUX', almuerzo:'14:00'},
+    {id:'REC', nombre:'Recepción policlínico', area:'REC', rol:'SEC', almuerzo:'13:00'},
+    {id:'SEC_CCPP', nombre:'Secretaria · CCPP', area:'CCPP', rol:'SEC', almuerzo:'14:00'},
+  ],
+  siglas: [
+    {sigla:'FL', nombre:'Vacaciones (feriado legal)'},
+    {sigla:'PA', nombre:'Permiso administrativo'},
+    {sigla:'LM', nombre:'Licencia médica'},
+    {sigla:'CAP', nombre:'Capacitación'},
+  ],
+  reglas: {
+    grupoAFijoPC2: true,
+    noRepetirServicio: true,
+    pcAlterno: true,
+    seCubreCCPP: true,
+    seRelevaDesde13: true,
+    boxRelevaCCPP: true,
+    minCSVManana: 3,
+    minCSVTarde: 2,
+    boxSiempreTens: true,
+    limiteSolicitudes: 1,
+  },
+  sacrificio: ['SE','PC3','PC1'],
+  bloquesCCPP: [
+    {dias:[1,4], desde:'14:00', hasta:'17:00'},
+    {dias:[5], desde:'08:00', hasta:'11:30'},
+  ],
+  feriados: [
+    {fecha:'2026-12-08', nombre:'Inmaculada Concepción', icono:'✝️'},
+    {fecha:'2026-12-25', nombre:'Navidad', icono:'🎄'},
+    {fecha:'2027-01-01', nombre:'Año Nuevo', icono:'🎆'},
+    {fecha:'2027-03-26', nombre:'Viernes Santo', icono:'✝️'},
+    {fecha:'2027-05-01', nombre:'Día del Trabajo', icono:'🎉'},
+    {fecha:'2027-05-21', nombre:'Glorias Navales', icono:'⛵'},
+    {fecha:'2027-06-21', nombre:'Pueblos Indígenas', icono:'🌼'},
+    {fecha:'2027-06-28', nombre:'San Pedro y San Pablo', icono:'✝️'},
+    {fecha:'2027-07-16', nombre:'Virgen del Carmen', icono:'✝️'},
+    {fecha:'2027-08-16', nombre:'Asunción de la Virgen', icono:'✝️'},
+    {fecha:'2027-09-17', nombre:'Fiestas Patrias (feriado adicional)', icono:'🇨🇱'},
+    {fecha:'2027-10-11', nombre:'Encuentro de Dos Mundos', icono:'🎉'},
+    {fecha:'2027-11-01', nombre:'Todos los Santos', icono:'🕊️'},
+    {fecha:'2027-12-08', nombre:'Inmaculada Concepción', icono:'✝️'},
+    {fecha:'2027-12-25', nombre:'Navidad', icono:'🎄'},
+  ],
+  enfermeros: JSON.parse(JSON.stringify(ENF_PLANTILLAS)),
+});
+
+const DEFAULT_STATE = () => ({
+  config: DEFAULT_CONFIG(),
+  semanas: {
+    '2026-12-07': {asig:{PC1:'priscila',PC2:'chantal',PC3:'coviedo',SE:'dgallardo',BOX:'matilde',CCPP:'paula',AUX_CSV:'crivas',AUX_BOX:'moises',REC:'marisol',SEC_CCPP:''}, manual:true, nota:'Acordada por la encargada'},
+    '2026-12-14': {asig:{PC1:'dgallardo',PC2:'paula',PC3:'matilde',SE:'coviedo',BOX:'priscila',CCPP:'chantal',AUX_CSV:'moises',AUX_BOX:'crivas',REC:'marisol',SEC_CCPP:''}, manual:true, nota:'Definida por la encargada'},
+  },
+  ausencias: [],
+  excepciones: [
+    {id:'x1', persona:'matilde', dia:'3', fecha:'', desde:'15:30', hasta:'17:00', motivo:'Sale 15:30 (por confirmar si son todos)'},
+  ],
+  solicitudes: [],
+  cambios: [],
+  meses: {},
+});
+
+/* ===================== Utilidades ===================== */
+const DOW = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const B0 = 8*60, B1 = 17*60, NB = (B1-B0)/30; // bloques 08:00–17:00
+const $ = s => document.querySelector(s);
+const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for (const [k,v] of Object.entries(attrs)) { if (k==='class') e.className=v; else if (k==='html') e.innerHTML=v; else if (k.startsWith('on')) e.addEventListener(k.slice(2),v); else if (v!==false && v!=null) e.setAttribute(k,v); } for (const k of kids.flat()) { if (k==null) continue; e.append(k.nodeType?k:document.createTextNode(String(k))); } return e; };
+const pad = n => String(n).padStart(2,'0');
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fromISO = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (s,n) => { const d=fromISO(s); d.setDate(d.getDate()+n); return toISO(d); };
+const mondayOf = s => { const d=fromISO(s); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return toISO(d); };
+const dow = s => fromISO(s).getDay();
+const fmtD = s => { const d=fromISO(s); return `${DOW[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}`; };
+const fmtWeek = mon => { const a=fromISO(mon), b=fromISO(addDays(mon,4)); return `${a.getDate()} ${MESES[a.getMonth()].slice(0,3)} – ${b.getDate()} ${MESES[b.getMonth()].slice(0,3)}`; };
+const mins = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+const blkIdx = t => Math.max(0, Math.min(NB, Math.round((mins(t)-B0)/30)));
+const blkLabel = i => { const m=B0+i*30; return `${pad(Math.floor(m/60))}:${pad(m%60)}`; };
+const uid = () => Math.random().toString(36).slice(2,9);
+const todayISO = () => toISO(new Date());
+const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===================== Estado y persistencia ===================== */
+const KEY = 'rotativa_tens_v1';
+let S;
+function load(){
+  try { const raw = localStorage.getItem(KEY); if (raw) { S = JSON.parse(raw); if (!S.config || !S.semanas) throw 0; S.meses ||= {}; S.cambios ||= []; S.solicitudes ||= []; S.excepciones ||= []; S.ausencias ||= []; return; } } catch(e) {}
+  S = DEFAULT_STATE();
+}
+let saveTimer;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); $('#saveState').textContent = 'Guardado ' + new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); }
+    catch(e) { $('#saveState').textContent = 'No se pudo guardar en este navegador'; }
+  }, 150);
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ===================== Accesores ===================== */
+const C = () => S.config;
+const persona = id => C().personas.find(p=>p.id===id);
+const nombre = id => (persona(id)||{}).corto || (persona(id)||{}).nombre || (id?'?':'');
+const puesto = id => C().puestos.find(p=>p.id===id);
+const areaDe = pid => (puesto(pid)||{}).area;
+const puestosRol = rol => C().puestos.filter(p=>p.rol===rol);
+const personasRol = (rol, soloActivas=true) => C().personas.filter(p=>p.tipo===rol && (!soloActivas || p.activo));
+const feriado = f => C().feriados.find(x=>x.fecha===f);
+const esLaboral = f => { const w=dow(f); return w>=1 && w<=5 && !feriado(f); };
+
+function ausenciaEn(pid, f){ return S.ausencias.find(a=>a.persona===pid && a.desde<=f && a.hasta>=f); }
+function ausenteSemanaCompleta(pid, mon){
+  for (let i=0;i<5;i++){ const f=addDays(mon,i); if (!esLaboral(f)) continue; if (!ausenciaEn(pid,f)) return false; }
+  return true;
+}
+function semanasOrdenadas(){ return Object.keys(S.semanas).sort(); }
+function semanaAnterior(mon){ const p=addDays(mon,-7); return S.semanas[p]; }
+function puestoDe(mon, pid){ const w=S.semanas[mon]; if(!w) return null; for (const [pu,per] of Object.entries(w.asig)) if (per===pid) return pu; return null; }
+function ultimoPC(pid, mon){
+  const keys = semanasOrdenadas().filter(k=>k<mon).reverse();
+  for (const k of keys){ const pu=puestoDe(k,pid); if (pu && /^PC\d$/.test(pu)) return pu; }
+  return null;
+}
+function conteos(hastaMon){ // semanas por área por persona desde contarDesde, semanas < hastaMon
+  const r={}; const from=C().contarDesde;
+  for (const k of semanasOrdenadas()){ if (k<from || (hastaMon && k>=hastaMon)) continue;
+    for (const [pu,per] of Object.entries(S.semanas[k].asig)){ if(!per) continue; const a=areaDe(pu); if(!a) continue; r[per] ||= {}; r[per][a]=(r[per][a]||0)+1; }
+  }
+  return r;
+}
+
+/* ===================== Generador semanal ===================== */
+function elegibles(p, pu){
+  const R=C().reglas; const a=areaDe(pu);
+  if (p.tipo!=='TENS') return true;
+  if (p.grupo==='A'){ if (a==='CCPP') return true; if (a==='CSV') return R.grupoAFijoPC2 ? pu==='PC2' : true; return false; }
+  if (p.grupo==='B'){ if (a==='CCPP') return false; if (a==='CSV' && R.grupoAFijoPC2 && pu==='PC2') return false; return true; }
+  return true;
+}
+function generarSemana(mon, opts={}){
+  const R=C().reglas; const prev=semanaAnterior(mon); const cnt=conteos(mon);
+  const asig={};
+  // ---- TENS
+  const tens = personasRol('TENS').filter(p=>!ausenteSemanaCompleta(p.id,mon));
+  let puestosT = puestosRol('TENS').map(p=>p.id);
+  const sac=[...C().sacrificio];
+  while (puestosT.length>tens.length && sac.length){ const s=sac.shift(); puestosT=puestosT.filter(x=>x!==s); }
+  // Prioridad: puestos más restringidos primero (CCPP, PC2) para podar
+  puestosT.sort((a,b)=>{ const o=x=>x==='CCPP'?0:x==='PC2'?1:x.startsWith('PC')?2:3; return o(a)-o(b); });
+  const incomp = C().incompatibles;
+  const sol = S.solicitudes.filter(s=>s.semana===mon);
+  let best=null, bestScore=Infinity;
+  const cur={};
+  function hard(p, pu){
+    if (!elegibles(p,pu)) return false;
+    const a=areaDe(pu);
+    if (R.noRepetirServicio && prev){ const pp=puestoDe(addDays(mon,-7),p.id); if (pp && areaDe(pp)===a) return false; }
+    if (R.pcAlterno && a==='CSV' && !(p.grupo==='A' && R.grupoAFijoPC2)){ const last=ultimoPC(p.id,mon); if (last===pu) return false; }
+    for (const [x,y] of incomp){ const other = x===p.id?y: y===p.id?x:null; if (!other) continue; for (const [pu2,per2] of Object.entries(cur)) if (per2===other && areaDe(pu2)===a) return false; }
+    return true;
+  }
+  function score(){
+    let s=0;
+    for (const [pu,per] of Object.entries(cur)){ const a=areaDe(pu); const c=(cnt[per]||{})[a]||0; s += (c+1)*(c+1);
+      for (const q of sol){ if (q.persona!==per) continue; if (q.tipo==='evitar' && q.area===a) s+=50; if (q.tipo==='preferir' && q.area===a) s-=20; }
+    }
+    return s;
+  }
+  function rec(i, used){
+    if (i===puestosT.length){ const sc=score(); if (sc<bestScore){ bestScore=sc; best={...cur}; } return; }
+    const pu=puestosT[i];
+    // orden estable: menor conteo en el área primero
+    const a=areaDe(pu);
+    const cands=tens.filter(p=>!used.has(p.id)).sort((x,y)=>(((cnt[x.id]||{})[a]||0)-((cnt[y.id]||{})[a]||0)));
+    for (const p of cands){ if (!hard(p,pu)) continue; cur[pu]=p.id; used.add(p.id); rec(i+1,used); used.delete(p.id); delete cur[pu]; }
+    // permitir puesto vacío solo si no hay candidato (deja hueco)
+    if (!cands.some(p=>hard(p,pu))){ rec(i+1,used); }
+  }
+  rec(0,new Set());
+  if (!best){ // relajar reglas: asignar por elegibilidad simple
+    best={}; const used=new Set();
+    for (const pu of puestosT){ const p=tens.find(x=>!used.has(x.id)&&elegibles(x,pu)); if(p){best[pu]=p.id; used.add(p.id);} }
+  }
+  for (const pu of puestosRol('TENS')) asig[pu.id]=best[pu.id]||'';
+  // ---- Auxiliares: alternan
+  const aux=personasRol('AUX').filter(p=>!ausenteSemanaCompleta(p.id,mon));
+  const pa=puestosRol('AUX').map(p=>p.id);
+  if (aux.length>=2){ const prevA = prev ? puestoDe(addDays(mon,-7),aux[0].id) : null;
+    if (prevA===pa[0]) { asig[pa[0]]=aux[1].id; asig[pa[1]]=aux[0].id; } else { asig[pa[0]]=aux[0].id; asig[pa[1]]=aux[1].id; } }
+  else if (aux.length===1){ asig[pa[0]]=aux[0].id; asig[pa[1]]=''; }
+  else { asig[pa[0]]=''; asig[pa[1]]=''; }
+  // ---- Secretarias: fijas + rotación simple
+  const sec=personasRol('SEC').filter(p=>!ausenteSemanaCompleta(p.id,mon));
+  const ps=puestosRol('SEC').map(p=>p.id); const usedS=new Set();
+  for (const pu of ps){ const f=sec.find(p=>p.fijo===pu); if (f){ asig[pu]=f.id; usedS.add(f.id);} }
+  const libres=sec.filter(p=>!usedS.has(p.id));
+  for (const pu of ps){ if (asig[pu]) continue; const prevP = prev? Object.entries(prev.asig).find(([k,v])=>k===pu)?.[1] : null;
+    const cand = libres.find(p=>p.id!==prevP) || libres[0]; if (cand){ asig[pu]=cand.id; libres.splice(libres.indexOf(cand),1);} else asig[pu]=''; }
+  return {asig, manual:false};
+}
+function asegurarSemanas(hastaMon){
+  let k=C().inicio; const keys=semanasOrdenadas(); if (keys.length) { const last=keys[keys.length-1]; if (last>=k) k=addDays(last,7); }
+  let guard=0;
+  while (k<=hastaMon && guard++<400){ if (!S.semanas[k]) S.semanas[k]=generarSemana(k); k=addDays(k,7); }
+}
+function regenerarDesde(mon, incluirManuales=false){
+  const keys=semanasOrdenadas().filter(k=>k>=mon);
+  for (const k of keys){ if (S.semanas[k].manual && !incluirManuales) continue; delete S.semanas[k]; }
+  const last=semanasOrdenadas().slice(-1)[0]||mon; const hasta = keys.length? keys[keys.length-1] : mon;
+  // regenerar en orden, respetando manuales existentes
+  let k=mon; let guard=0;
+  while (k<=hasta && guard++<400){ if (!S.semanas[k]) S.semanas[k]=generarSemana(k); k=addDays(k,7); }
+}
+
+/* ===================== Grilla diaria ===================== */
+function fill(arr, desde, hasta, cell){ for (let i=blkIdx(desde); i<blkIdx(hasta); i++) arr[i]=cell; }
+function grillaDia(f){
+  const R=C().reglas; const mon=mondayOf(f); const w=S.semanas[mon]; const d=dow(f); const fer=feriado(f);
+  const rows=[]; // {persona, tipo, puesto, cells:[{t,area,label}]}
+  const base = () => Array.from({length:NB},()=>({t:'none',area:null,label:''}));
+  const pushRow = (p, pu, cells) => rows.push({persona:p.id, tipo:p.tipo, puesto:pu, cells});
+  const personasOrden = [...personasRol('TENS'),...personasRol('REEMP'),...personasRol('AUX'),...personasRol('ENF'),...personasRol('SEC')];
+  const asig = w ? w.asig : {};
+  const puestoDePersona = pid => { const e=Object.entries(asig).find(([k,v])=>v===pid); return e?e[0]:null; };
+  // quién está en SE y en BOX hoy (TENS)
+  const seP = asig.SE||'', boxP = asig.BOX||'', ccppP = asig.CCPP||'';
+  const bloquesHoy = C().bloquesCCPP.filter(b=>b.dias.includes(d));
+  for (const p of personasOrden){
+    const cells=base();
+    if (d===0||d===6){ pushRow(p,null,cells); continue; }
+    if (fer){ for (let i=0;i<NB;i++) cells[i]={t:'fer',area:'FER',label:fer.icono}; pushRow(p,null,cells); continue; }
+    const aus=ausenciaEn(p.id,f);
+    if (aus){ for (let i=0;i<NB;i++) cells[i]={t:'aus',area:'AUS',label:aus.sigla}; pushRow(p,puestoDePersona(p.id),cells); continue; }
+    if (p.tipo==='ENF'){
+      const pl=(C().enfermeros[p.id]||{})[d]||[];
+      for (const [a,b,lab] of pl){ const isCC=/CCPP/i.test(lab); const t = (p.llamado && isCC) ? 'llamado' : 'enf';
+        fill(cells,a,b,{t, area: t==='llamado'?'LLAM':'ENF', label:lab}); }
+      // viernes mensual
+      const mk=f.slice(0,7); const m=S.meses[mk]||{};
+      if (p.id==='rebeca' && m.rebeca===f) for (let i=0;i<NB;i++) cells[i]={t:'exc',area:'EXC',label:'Fuero'};
+      if (m.llamado===f && m.enf===p.id) fill(cells,'08:30','13:00',{t:'llamado',area:'LLAM',label:'Llamado CCPP'});
+      pushRow(p,null,cells); continue;
+    }
+    const pu=puestoDePersona(p.id);
+    if (!pu){ pushRow(p,null,cells); continue; }
+    const P=puesto(pu); const a=P.area;
+    for (let i=0;i<NB;i++) cells[i]={t:'base',area:a,label:pu.replace('AUX_','').replace('SEC_','')};
+    if (p.tipo==='TENS' || p.tipo==='REEMP'){
+      if (pu==='SE' && R.seRelevaDesde13){ fill(cells,'13:00','17:00',{t:'cov',area:'CSV',label:'CSV apoyo'}); }
+      if (pu==='BOX' && R.boxRelevaCCPP){ fill(cells,'13:00','14:00',{t:'cov',area:'CCPP',label:'CCPP relevo'}); }
+      if (pu==='CCPP') { for (const b of bloquesHoy) fill(cells,b.desde,b.hasta,{t:'base',area:'CCPP',label:'CCPP'}); }
+      // Grupo A en CSV -> CCPP en bloques fijos
+      if (p.grupo==='A' && a==='CSV'){ for (const b of bloquesHoy) fill(cells,b.desde,b.hasta,{t:'cov',area:'CCPP',label:'CCPP'}); }
+      // almuerzo (después de relevos, el almuerzo manda)
+      const alm=P.almuerzo;
+      fill(cells, blkLabel(blkIdx(alm)), blkLabel(blkIdx(alm)+2), {t:'alm',area:'ALM',label:'Almuerzo'});
+    } else {
+      const alm=P.almuerzo; fill(cells, blkLabel(blkIdx(alm)), blkLabel(blkIdx(alm)+2), {t:'alm',area:'ALM',label:'Almuerzo'});
+    }
+    pushRow(p,pu,cells);
+  }
+  // SE cubre el PC del Grupo A durante bloques CCPP
+  if (!fer && d>=1 && d<=5 && R.seCubreCCPP && seP){
+    const rowSE=rows.find(r=>r.persona===seP); const gA=rows.find(r=>r.puesto && areaDe(r.puesto)==='CSV' && (persona(r.persona)||{}).grupo==='A');
+    if (rowSE && gA && !ausenciaEn(seP,f)){ for (const b of bloquesHoy){ for (let i=blkIdx(b.desde);i<blkIdx(b.hasta);i++){ if (rowSE.cells[i].t!=='alm' && rowSE.cells[i].t!=='aus') rowSE.cells[i]={t:'cov',area:'CSV',label:gA.puesto+' cubre'}; } } }
+  }
+  // excepciones (permisos personales)
+  if (!fer) for (const x of S.excepciones){ const r=rows.find(r=>r.persona===x.persona); if(!r) continue; const ok = x.dia==='f' ? x.fecha===f : Number(x.dia)===d; if(!ok) continue; fill(r.cells,x.desde,x.hasta,{t:'exc',area:'EXC',label:x.motivo||'Permiso'}); }
+  return {fecha:f, feriado:fer, rows, semana:w};
+}
+function coberturaDia(g){
+  const cov=Array.from({length:NB},()=>({CSV:0,SE:0,BOX:0,CCPP:0,CCPP_A:0,REC:0,ENF_CSV:0}));
+  for (const r of g.rows){ const p=persona(r.persona); for (let i=0;i<NB;i++){ const c=r.cells[i]; if (c.t!=='base'&&c.t!=='cov') continue; if (p.tipo==='TENS'||p.tipo==='REEMP'){ cov[i][c.area]=(cov[i][c.area]||0)+1; if (c.area==='CCPP'&&p.grupo==='A') cov[i].CCPP_A++; } else if (p.tipo==='SEC'){ if(c.area==='REC') cov[i].REC++; } } }
+  return cov;
+}
+function rangos(idxs){ const out=[]; let s=null,prev=null; for (const i of idxs){ if (s===null){s=i;prev=i;} else if (i===prev+1){prev=i;} else {out.push([s,prev]);s=i;prev=i;} } if (s!==null) out.push([s,prev]); return out.map(([a,b])=>`${blkLabel(a)}–${blkLabel(b+1)}`).join(', '); }
+function alertasDia(g){
+  const R=C().reglas; const out=[]; if (g.feriado || dow(g.fecha)===0 || dow(g.fecha)===6) return out;
+  if (!g.semana){ out.push({sev:'warn',msg:'Semana sin rotación generada.'}); return out; }
+  const cov=coberturaDia(g); const d=dow(g.fecha); const bloques=C().bloquesCCPP.filter(b=>b.dias.includes(d));
+  const idx = pred => cov.map((c,i)=>pred(c,i)?i:-1).filter(i=>i>=0);
+  const m1=idx((c,i)=>i<blkIdx('13:00') && c.CSV<R.minCSVManana); if (m1.length) out.push({sev:'crit',msg:`CSV con menos de ${R.minCSVManana} TENS en la mañana: ${rangos(m1)}`});
+  const m2=idx((c,i)=>i>=blkIdx('13:00') && c.CSV<R.minCSVTarde); if (m2.length) out.push({sev:'warn',msg:`CSV con menos de ${R.minCSVTarde} TENS en la tarde: ${rangos(m2)}`});
+  if (R.boxSiempreTens){ const b=idx(c=>c.BOX<1);
+    const relevo=b.filter(i=>R.boxRelevaCCPP && i>=blkIdx('13:00')&&i<blkIdx('14:00'));
+    const alm=b.filter(i=>i>=blkIdx('14:00')&&i<blkIdx('15:00'));
+    const resto=b.filter(i=>!relevo.includes(i)&&!alm.includes(i));
+    if (resto.length) out.push({sev:'crit',msg:`BOX sin TENS: ${rangos(resto)}`});
+    if (alm.length) out.push({sev:'warn',msg:`BOX sin relevo de almuerzo: ${rangos(alm)}`});
+    if (relevo.length) out.push({sev:'info',msg:`BOX sin TENS mientras releva a CCPP: ${rangos(relevo)}`}); }
+  const cc0=idx(c=>c.CCPP<1); if (cc0.length) out.push({sev:'crit',msg:`CCPP sin TENS: ${rangos(cc0)}`});
+  const cc=idx((c,i)=>c.CCPP>=1 && c.CCPP_A<1 && !(i>=blkIdx('13:00')&&i<blkIdx('14:00'))); if (cc.length) out.push({sev:'warn',msg:`CCPP cubierta solo por Grupo B: ${rangos(cc)}`});
+  for (const b of bloques){ const falt=[]; for (let i=blkIdx(b.desde);i<blkIdx(b.hasta);i++) if (cov[i].CCPP_A<2) falt.push(i); if (falt.length) out.push({sev:'warn',msg:`Grupo A incompleto en CCPP (bloque fijo ${b.desde}–${b.hasta}): ${rangos(falt)}`}); }
+  const se=idx((c,i)=>i<blkIdx('13:00') && c.SE<1); if (se.length) out.push({sev:'info',msg:`Sala de espera sin TENS: ${rangos(se)}`});
+  const rec=idx(c=>c.REC<1); if (rec.length){ const soloAlm=rec.every(i=>i>=blkIdx('13:00')&&i<blkIdx('14:00')); out.push({sev:soloAlm?'info':'warn',msg:`Recepción sin secretaria${soloAlm?' (almuerzo, cubre la de CCPP)':''}: ${rangos(rec)}`}); }
+  for (const r of g.rows){ const p=persona(r.persona); if (r.puesto && r.cells.some(c=>c.t==='aus')) out.push({sev:'warn',msg:`${p.corto} ausente (${r.cells.find(c=>c.t==='aus').label}) y tiene asignado ${r.puesto.replace('AUX_','Aux ').replace('SEC_','Sec ')}.`}); }
+  return out;
+}
+function alertasSemana(mon){
+  const R=C().reglas; const w=S.semanas[mon]; const out=[]; if(!w) return out;
+  const prev=S.semanas[addDays(mon,-7)];
+  for (const pu of C().puestos){ const per=w.asig[pu.id]; const p=persona(per);
+    if (!per){ if (pu.rol==='SEC' && pu.id==='SEC_CCPP') continue; out.push({sev: pu.id==='SE'?'info':'warn', msg:`${fmtWeek(mon)}: ${pu.nombre} sin asignar.`}); continue; }
+    if (!p){ out.push({sev:'warn',msg:`${fmtWeek(mon)}: ${pu.nombre} asignado a persona inexistente.`}); continue; }
+    if (p.tipo!==pu.rol && !(p.tipo==='REEMP'&&pu.rol==='TENS')) out.push({sev:'crit',msg:`${fmtWeek(mon)}: ${p.corto} (${p.tipo}) en puesto de ${pu.rol}.`});
+    if (p.tipo==='TENS' && !elegibles(p,pu.id)) out.push({sev:'crit',msg:`${fmtWeek(mon)}: ${p.corto} (Grupo ${p.grupo}) no puede estar en ${pu.id}.`});
+    if (R.noRepetirServicio && prev && p.tipo!=='SEC'){ const pp=puestoDe(addDays(mon,-7),per); if (pp && areaDe(pp)===pu.area) out.push({sev:'crit',msg:`${fmtWeek(mon)}: ${p.corto} repite ${pu.area} dos semanas seguidas.`}); }
+    if (R.pcAlterno && pu.area==='CSV' && p.tipo==='TENS' && !(p.grupo==='A'&&R.grupoAFijoPC2)){ const last=ultimoPC(per,mon); if (last===pu.id) out.push({sev:'warn',msg:`${fmtWeek(mon)}: ${p.corto} repite ${pu.id} (debería alternar de computador).`}); }
+    if (ausenteSemanaCompleta(per,mon)) out.push({sev:'crit',msg:`${fmtWeek(mon)}: ${p.corto} está ausente toda la semana y tiene ${pu.id}.`});
+    else { const dias=[]; for(let i=0;i<5;i++){ const f=addDays(mon,i); if (esLaboral(f) && ausenciaEn(per,f)) dias.push(DOW[dow(f)]); } if (dias.length) out.push({sev:'warn',msg:`${fmtWeek(mon)}: ${p.corto} ausente ${dias.join(', ')} (${pu.id}).`, sug:sugerencias(mon,per)}); }
+  }
+  const seen={}; for (const [pu,per] of Object.entries(w.asig)){ if(!per) continue; if (seen[per]) out.push({sev:'crit',msg:`${fmtWeek(mon)}: ${nombre(per)} está en dos puestos (${seen[per]} y ${pu}).`}); seen[per]=pu; }
+  for (const [x,y] of C().incompatibles){ const a=puestoDe(mon,x), b=puestoDe(mon,y); if (a&&b&&areaDe(a)===areaDe(b)) out.push({sev:'warn',msg:`${fmtWeek(mon)}: ${nombre(x)} y ${nombre(y)} quedaron juntas en ${areaDe(a)}.`}); }
+  // solicitudes
+  const mk=mon.slice(0,7); const porPersona={}; for (const s of S.solicitudes){ if (s.semana.slice(0,7)!==mk) continue; porPersona[s.persona]=(porPersona[s.persona]||0)+1; }
+  for (const [pid,n] of Object.entries(porPersona)) if (n>R.limiteSolicitudes && mon===mondayOf(mk+'-01')) out.push({sev:'info',msg:`${MESES[Number(mk.slice(5))-1]}: ${nombre(pid)} tiene ${n} solicitudes (límite orientativo ${R.limiteSolicitudes}).`});
+  for (const s of S.solicitudes){ if (s.semana!==mon) continue; const pu=puestoDe(mon,s.persona); if(!pu) continue; const ok = s.tipo==='preferir' ? areaDe(pu)===s.area : areaDe(pu)!==s.area; if (!ok) out.push({sev:'info',msg:`${fmtWeek(mon)}: no se pudo cumplir la solicitud de ${nombre(s.persona)} (${s.tipo==='preferir'?'estar en':'no estar en'} ${s.area}).`}); }
+  return out;
+}
+function sugerencias(mon, pid){
+  const w=S.semanas[mon]; if(!w) return []; const pu=puestoDe(mon,pid); if(!pu) return []; const p=persona(pid); const out=[];
+  const reemp=C().personas.filter(x=>x.tipo==='REEMP'&&x.activo&&!ausenteSemanaCompleta(x.id,mon)); for (const r of reemp) out.push(`Reemplazo externo ${r.corto} en ${pu}.`);
+  if (p.tipo==='TENS'){
+    if (pu!=='SE' && w.asig.SE){ const se=persona(w.asig.SE); if (elegibles(se,pu)) out.push(`Mover a ${se.corto} de SE a ${pu} los días de ausencia; SE queda vacía.`); }
+    if (areaDe(pu)==='CCPP' || pu==='PC2'){ const otra=personasRol('TENS').find(x=>x.grupo==='A'&&x.id!==pid); if (otra){ const puo=puestoDe(mon,otra.id); if (pu==='CCPP') out.push(`${otra.corto} (${puo}) pasa a CCPP; ${w.asig.SE?nombre(w.asig.SE)+' cubre '+puo:'queda '+puo+' sin cubrir'}.`); } }
+    if (pu==='BOX' && w.asig.SE) out.push(`Si no hay quien cubra BOX, la TENS de CSV con menos carga pasa a BOX y SE cubre su PC.`);
+  } else if (p.tipo==='AUX'){ const otro=personasRol('AUX').find(x=>x.id!==pid); if (otro) out.push(`${otro.corto} cubre ambas áreas (prioridad BOX) los días de ausencia.`); }
+  else if (p.tipo==='SEC'){ out.push('Recepción no puede quedar sin secretaria: cubrir con la secretaria de CCPP.'); }
+  if (!out.length) out.push('No hay reemplazo disponible con las reglas actuales; editar la semana a mano.');
+  return out;
+}
+
+/* ===================== Render: navegación ===================== */
+let view='semanas';
+function showView(v){ view=v; document.querySelectorAll('section.view').forEach(s=>s.hidden = s.id!=='v-'+v); document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v)); try{location.hash=v;}catch(e){} render(); }
+function render(){ ({semanas:renderSemanas, mes:renderMes, dia:renderDia, ausencias:renderAusencias, config:renderConfig, datos:renderDatos})[view](); }
+function alertsInto(container, list){ container.innerHTML=''; if (!list.length){ container.append(el('div',{class:'alert ok'},'Sin alertas.')); return; }
+  for (const a of list){ const d=el('div',{class:'alert '+(a.sev||'warn')}, el('span',{},a.msg)); if (a.sug&&a.sug.length){ d.append(el('ul',{class:'small',style:'margin:4px 0 0;padding-left:16px'},a.sug.map(s=>el('li',{},s)))); } container.append(d); } }
+
+/* ===================== Vista Semanas ===================== */
+let wkFrom = mondayOf(todayISO());
+function renderSemanas(){
+  { const first=semanasOrdenadas()[0]||C().inicio; if (wkFrom<first) wkFrom=first; }
+  $('#wkFrom').value=wkFrom; const n=Number($('#wkCount').value);
+  const weeks=[]; for (let i=0;i<n;i++) weeks.push(addDays(wkFrom,7*i));
+  asegurarSemanas(weeks[weeks.length-1]); save();
+  $('#wkTitle').textContent=`Rotación por semana · ${fmtWeek(weeks[0])} a ${fmtWeek(weeks[weeks.length-1])}`;
+  const alerts=weeks.flatMap(alertasSemana); const badCells=new Set();
+  const tbl=el('table'); const thead=el('thead'); const tr=el('tr',{},el('th',{class:'lbl'},'Puesto'));
+  for (const w of weeks){ const fer=[0,1,2,3,4].map(i=>feriado(addDays(w,i))).filter(Boolean); tr.append(el('th',{}, el('div',{},fmtWeek(w)), fer.length?el('div',{class:'small muted'},fer.map(f=>f.icono+' '+DOW[dow(f.fecha)]).join(' ')):null, S.semanas[w]?.nota?el('div',{class:'small muted'},S.semanas[w].nota):null)); }
+  thead.append(tr); tbl.append(thead); const tb=el('tbody');
+  const groups=[['TENS','TENS'],['AUX','Auxiliares'],['SEC','Secretarias']];
+  for (const [rol,lab] of groups){
+    tb.append(el('tr',{},el('td',{class:'lbl',colspan:weeks.length+1,style:'background:var(--surface2)'},lab)));
+    for (const pu of puestosRol(rol)){
+      const r=el('tr',{},el('td',{class:'lbl'},el('span',{class:'pill a-'+pu.area},pu.id.replace('AUX_','').replace('SEC_','')),' ',el('span',{class:'small'},pu.nombre.split('·')[0].trim())));
+      for (const w of weeks){ const ws=S.semanas[w]; const per=ws?.asig[pu.id]||'';
+        const sel=el('select',{id:`sel-${pu.id}-${w}`}); sel.append(el('option',{value:''},'—'));
+        for (const p of [...personasRol(rol,false),...(rol==='TENS'?personasRol('REEMP',false):[])]){ if (!p.activo && p.id!==per) continue; const o=el('option',{value:p.id},p.corto+(p.grupo?` (${p.grupo})`:'')); if (p.id===per) o.selected=true; sel.append(o); }
+        sel.addEventListener('change',()=>{ const old=ws.asig[pu.id]; ws.asig[pu.id]=sel.value; ws.manual=true; S.cambios.unshift({fecha:todayISO(),semana:w,texto:`${pu.id}: ${nombre(old)||'—'} → ${nombre(sel.value)||'—'} (edición manual)`}); save(); renderSemanas(); });
+        const bad = alerts.some(a=>a.sev==='crit' && a.msg.startsWith(fmtWeek(w)) && per && a.msg.includes(nombre(per)));
+        const td=el('td',{class:'wk-cell'+(ws?.manual?' manual':'')+(bad?' bad':'')+(!per&&pu.id!=='SEC_CCPP'?' empty':'')},sel);
+        const ausD=[]; if (per) for (let i=0;i<5;i++){ const f=addDays(w,i); const a=ausenciaEn(per,f); if (a&&esLaboral(f)) ausD.push(DOW[dow(f)]+' '+a.sigla); }
+        if (ausD.length) td.append(el('div',{class:'small',style:'color:var(--aus)'},ausD.join(' · ')));
+        r.append(td); }
+      tb.append(r);
+    }
+  }
+  tbl.append(tb); $('#wkTable').innerHTML=''; $('#wkTable').append(tbl);
+  alertsInto($('#wkAlerts'), alerts);
+  // conteos
+  const cnt=conteos(addDays(weeks[weeks.length-1],7)); const areas=['CSV','SE','BOX','CCPP'];
+  $('#cntNote').textContent=`Se cuenta desde la semana del ${fmtWeek(C().contarDesde)} hasta la última semana en pantalla.`;
+  const t2=el('table',{},el('thead',{},el('tr',{},el('th',{},'TENS'),...areas.map(a=>el('th',{},a)),el('th',{},'Total'))));
+  const tb2=el('tbody');
+  for (const grp of ['A','B']) for (const p of personasRol('TENS').filter(x=>x.grupo===grp)){ const c=cnt[p.id]||{}; const vals=areas.map(a=>c[a]||0); const peers=personasRol('TENS').filter(x=>x.grupo===grp).map(x=>areas.map(a=>(cnt[x.id]||{})[a]||0));
+    tb2.append(el('tr',{},el('td',{},`${p.corto} `,el('span',{class:'badge'},'Grupo '+grp)),...vals.map((v,i)=>{ const mx=Math.max(...peers.map(r=>r[i])), mn=Math.min(...peers.map(r=>r[i])); return el('td',{class:'num'+((mx-mn>1&&v===mx)?' hi':'')},v); }),el('td',{class:'num'},vals.reduce((a,b)=>a+b,0)))); }
+  t2.append(tb2); $('#wkCounts').innerHTML=''; $('#wkCounts').append(t2);
+}
+
+/* ===================== Vista Mes ===================== */
+let mesCur = todayISO().slice(0,7);
+function renderMes(){
+  const [y,m]=mesCur.split('-').map(Number); $('#mesTitle').textContent=`${MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)} ${y}`;
+  const modo=$('#mesModo').value; const selP=$('#mesPersona'); selP.hidden = modo!=='persona';
+  if (!selP.options.length){ for (const p of [...personasRol('TENS'),...personasRol('AUX'),...personasRol('SEC')]) selP.append(el('option',{value:p.id},p.nombre)); }
+  const first=`${mesCur}-01`; const last=toISO(new Date(y,m,0)); asegurarSemanas(mondayOf(last)); save();
+  const pid=selP.value; $('#mesH2').textContent = modo==='persona' ? `${nombre(pid)} · ${MESES[m-1]} ${y}` : `Rotación · ${MESES[m-1]} ${y}`;
+  const cal=$('#mesCal'); cal.innerHTML='';
+  for (const d of ['Lunes','Martes','Miércoles','Jueves','Viernes']) cal.append(el('div',{class:'small muted',style:'font-weight:600;text-align:center'},d));
+  let f=mondayOf(first); const allAlerts=[];
+  while (f<=last){
+    for (let i=0;i<5;i++){ const day=addDays(f,i); const inM=day>=first&&day<=last; const fer=feriado(day); const dd=fromISO(day).getDate();
+      const box=el('div',{class:'d'+(inM?'':' off')+(fer?' fer':'')}); box.append(el('div',{class:'n'},el('span',{},String(dd)),i===0?el('span',{class:'wk'},'sem '+fmtWeek(f).split('–')[0].trim()):null));
+      if (!inM){ cal.append(box); continue; }
+      if (fer){ box.append(el('div',{class:'fericon'},fer.icono),el('div',{class:'small',style:'text-align:center'},fer.nombre)); cal.append(box); continue; }
+      const w=S.semanas[f]; const g=grillaDia(day); const al=alertasDia(g).filter(a=>a.sev==='crit'); if (al.length){ box.classList.add('hasalert'); al.forEach(a=>allAlerts.push({sev:'crit',msg:`${fmtD(day)}: ${a.msg}`})); }
+      const ul=el('ul');
+      if (modo==='persona'){ const pu=w?puestoDe(f,pid):null; const aus=ausenciaEn(pid,day); const r=g.rows.find(r=>r.persona===pid);
+        if (aus) ul.append(el('li',{},el('span',{class:'pill a-AUS'},aus.sigla),' ',aus.nota||'')); else if (pu){ ul.append(el('li',{},el('span',{class:'pill a-'+areaDe(pu)},pu.replace('AUX_','').replace('SEC_','')),' ',puesto(pu).nombre.split('·')[0].trim()));
+          // resumen de bloques especiales
+          if (r){ const segs=[]; let cur=null; for (let k=0;k<NB;k++){ const c=r.cells[k]; const key=c.t==='base'?null:(c.label); if (key!==cur){ if (cur) segs[segs.length-1][2]=blkLabel(k); if (key) segs.push([key,blkLabel(k),blkLabel(k+1)]); cur=key; } } if (cur) segs[segs.length-1][2]=blkLabel(NB);
+            for (const [lab,a,b] of segs) ul.append(el('li',{class:'small muted'},`${a}–${b} ${lab}`)); } }
+        else ul.append(el('li',{class:'muted'},'Sin puesto'));
+      } else {
+        for (const pu of C().puestos){ const per=w?w.asig[pu.id]:''; if (!per && pu.id==='SEC_CCPP') continue; const aus=per?ausenciaEn(per,day):null;
+          ul.append(el('li',{},el('span',{class:'p'},pu.id.replace('AUX_','Ax ').replace('SEC_','Sc ')),aus?el('span',{class:'pill a-AUS'},`${nombre(per)} ${aus.sigla}`):el('span',{},nombre(per)||'—'))); }
+      }
+      box.append(ul); cal.append(box);
+    }
+    f=addDays(f,7);
+  }
+  // alertas semanales del mes
+  let k=mondayOf(first); while (k<=last){ allAlerts.push(...alertasSemana(k).filter(a=>a.sev!=='info')); k=addDays(k,7); }
+  alertsInto($('#mesAlerts'), allAlerts);
+}
+
+/* ===================== Vista Día ===================== */
+let diaCur = todayISO();
+function renderDia(){
+  $('#diaFecha').value=diaCur; asegurarSemanas(mondayOf(diaCur)); save();
+  const g=grillaDia(diaCur); const fer=g.feriado;
+  $('#diaTitle').textContent = `${fmtD(diaCur)} ${fromISO(diaCur).getFullYear()}` + (fer?` · ${fer.icono} ${fer.nombre}`:'') + (g.semana?'':' · sin rotación');
+  const verEnf=$('#diaVerEnf').checked, verSec=$('#diaVerSec').checked;
+  const tbl=el('table'); const tr=el('tr',{},el('th',{class:'lbl'},'Persona'),el('th',{},'Puesto'));
+  for (let i=0;i<NB;i++) tr.append(el('th',{class:'t'},blkLabel(i)));
+  tbl.append(el('thead',{},tr)); const tb=el('tbody');
+  let lastTipo=null;
+  for (const r of g.rows){ const p=persona(r.persona); if (p.tipo==='ENF'&&!verEnf) continue; if (p.tipo==='SEC'&&!verSec) continue;
+    if (p.tipo!==lastTipo){ tb.append(el('tr',{},el('td',{class:'lbl',colspan:NB+2,style:'background:var(--surface2)'},{TENS:'TENS',REEMP:'Reemplazos',AUX:'Auxiliares',ENF:'Enfermeros',SEC:'Secretarias'}[p.tipo]))); lastTipo=p.tipo; }
+    const row=el('tr',{},el('td',{class:'lbl'},p.corto,p.grupo?el('span',{class:'badge',style:'margin-left:4px'},p.grupo):null),el('td',{},r.puesto?el('span',{class:'pill a-'+areaDe(r.puesto)},r.puesto.replace('AUX_','').replace('SEC_','')):el('span',{class:'muted small'},p.tipo==='ENF'?'fijo':'—')));
+    let i=0; while (i<NB){ const c=r.cells[i]; let j=i+1; while (j<NB && r.cells[j].t===c.t && r.cells[j].label===c.label && r.cells[j].area===c.area) j++;
+      const cls='blk a-'+(c.area||'none'); const lab = c.t==='none'?'': (c.t==='fer'? c.label : (c.t==='enf'||c.t==='llamado') ? c.label.replace(/GESTIÓN DE CASOS?/i,'Gestión').replace(/ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA/i,'Box · medicamentos').replace(/Reunión Técnica Administrativa/i,'Reunión técnica').slice(0,22) : c.label);
+      row.append(el('td',{class:cls,colspan:j-i,title:c.label},lab)); i=j; }
+    tb.append(row); }
+  tbl.append(tb); $('#diaTable').innerHTML=''; $('#diaTable').append(tbl);
+  // cobertura
+  const cov=coberturaDia(g); const t2=el('table'); const h=el('tr',{},el('th',{},'Bloque')); for (let i=0;i<NB;i++) h.append(el('th',{class:'t'},blkLabel(i))); t2.append(el('thead',{},h)); const b2=el('tbody');
+  for (const a of ['CSV','SE','BOX','CCPP']){ const row=el('tr',{},el('td',{},el('span',{class:'pill a-'+a},a))); for (let i=0;i<NB;i++){ const v=cov[i][a]; const R=C().reglas; let bad=false; if (!fer&&g.semana&&dow(diaCur)>=1&&dow(diaCur)<=5){ if (a==='CSV') bad = i<blkIdx('13:00') ? v<R.minCSVManana : v<R.minCSVTarde; if (a==='BOX') bad=R.boxSiempreTens&&v<1; if (a==='CCPP') bad=cov[i].CCPP<1; } row.append(el('td',{class:'blk',style:bad?'background:var(--crit-bg);color:var(--crit);font-weight:700':''},v)); } b2.append(row); }
+  t2.append(b2); $('#diaCob').innerHTML=''; $('#diaCob').append(t2);
+  alertsInto($('#diaAlerts'), alertasDia(g));
+}
+
+/* ===================== Vista Ausencias ===================== */
+function fillPersonSelect(sel, tipos, incluirInactivas=false){ sel.innerHTML=''; for (const p of C().personas){ if (!tipos.includes(p.tipo)) continue; if (!p.activo&&!incluirInactivas) continue; sel.append(el('option',{value:p.id},`${p.nombre} (${p.tipo})`)); } }
+function renderAusencias(){
+  fillPersonSelect($('#ausPersona'),['TENS','AUX','ENF','SEC','REEMP']); fillPersonSelect($('#excPersona'),['TENS','AUX','SEC','REEMP']); fillPersonSelect($('#solPersona'),['TENS']); fillPersonSelect($('#swapA'),['TENS','AUX','SEC']); fillPersonSelect($('#swapB'),['TENS','AUX','SEC']);
+  const ss=$('#ausSigla'); ss.innerHTML=''; for (const s of C().siglas) ss.append(el('option',{value:s.sigla},`${s.sigla} · ${s.nombre}`));
+  const mk=(rows, cols)=>{ const t=el('table',{},el('thead',{},el('tr',{},...cols.map(c=>el('th',{},c)),el('th',{},'')))); const tb=el('tbody'); rows.forEach(r=>tb.append(r)); t.append(tb); return t; };
+  // ausencias
+  const aus=[...S.ausencias].sort((a,b)=>a.desde<b.desde?1:-1);
+  const rowsA=aus.map(a=>{ const semanas=[]; let k=mondayOf(a.desde); while (k<=a.hasta){ if (S.semanas[k] && puestoDe(k,a.persona)) semanas.push(k); k=addDays(k,7); }
+    const tr=el('tr',{},el('td',{},nombre(a.persona)),el('td',{},el('span',{class:'pill a-AUS'},a.sigla)),el('td',{},`${fmtD(a.desde)} → ${fmtD(a.hasta)}`),el('td',{},a.nota||''),
+      el('td',{},...semanas.map(k=>el('details',{},el('summary',{class:'small'},'Sugerencia '+fmtWeek(k)),el('ul',{class:'small',style:'margin:4px 0;padding-left:16px'},sugerencias(k,a.persona).map(s=>el('li',{},s)))))),
+      el('td',{},el('button',{class:'small danger',onclick:()=>{ S.ausencias=S.ausencias.filter(x=>x!==a); save(); renderAusencias(); }},'Quitar'))); return tr; });
+  $('#ausList').innerHTML=''; $('#ausList').append(rowsA.length?mk(rowsA,['Persona','Tipo','Fechas','Nota','Reemplazo']):el('p',{class:'muted small'},'Sin ausencias registradas.'));
+  // excepciones
+  const rowsX=S.excepciones.map(x=>el('tr',{},el('td',{},nombre(x.persona)),el('td',{},x.dia==='f'?fmtD(x.fecha):'Cada '+['','lunes','martes','miércoles','jueves','viernes'][Number(x.dia)]),el('td',{},`${x.desde}–${x.hasta}`),el('td',{},x.motivo||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.excepciones=S.excepciones.filter(y=>y!==x);save();renderAusencias();}},'Quitar'))));
+  $('#excList').innerHTML=''; $('#excList').append(rowsX.length?mk(rowsX,['Persona','Cuándo','Horario','Motivo']):el('p',{class:'muted small'},'Sin excepciones.'));
+  // solicitudes
+  const rowsS=[...S.solicitudes].sort((a,b)=>a.semana<b.semana?1:-1).map(s=>el('tr',{},el('td',{},nombre(s.persona)),el('td',{},fmtWeek(s.semana)),el('td',{},`${s.tipo==='preferir'?'Estar en':'No estar en'} ${s.area}`),el('td',{},s.texto||''),el('td',{},el('button',{class:'small danger',onclick:()=>{S.solicitudes=S.solicitudes.filter(y=>y!==s);save();renderAusencias();}},'Quitar'))));
+  $('#solList').innerHTML=''; $('#solList').append(rowsS.length?mk(rowsS,['Persona','Semana','Pide','Detalle']):el('p',{class:'muted small'},'Sin solicitudes.'));
+  // cambios
+  const rowsC=S.cambios.slice(0,60).map(c=>el('tr',{},el('td',{},fmtD(c.fecha)),el('td',{},c.semana?fmtWeek(c.semana):''),el('td',{},c.texto),el('td',{})));
+  $('#cambiosList').innerHTML=''; $('#cambiosList').append(rowsC.length?mk(rowsC,['Registrado','Semana','Cambio']):el('p',{class:'muted small'},'Sin cambios registrados.'));
+}
+
+/* ===================== Vista Configuración ===================== */
+function renderConfig(){
+  const list=$('#personList'); list.innerHTML='';
+  list.append(el('div',{class:'person small muted'},el('span',{},'Nombre'),el('span',{},'Nombre corto'),el('span',{},'Tipo'),el('span',{},'Grupo'),el('span',{},'Activa'),el('span',{},'Incompatible con'),el('span',{},'')));
+  for (const p of C().personas){
+    const inc=el('select',{},el('option',{value:''},'—'),...C().personas.filter(x=>x.id!==p.id&&x.tipo===p.tipo).map(x=>{ const o=el('option',{value:x.id},x.corto); if (C().incompatibles.some(([a,b])=>(a===p.id&&b===x.id)||(a===x.id&&b===p.id))) o.selected=true; return o; }));
+    inc.addEventListener('change',()=>{ C().incompatibles=C().incompatibles.filter(([a,b])=>a!==p.id&&b!==p.id); if (inc.value) C().incompatibles.push([p.id,inc.value]); save(); toast('Guardado'); });
+    const row=el('div',{class:'person'},
+      el('input',{value:p.nombre,onchange:e=>{p.nombre=e.target.value;save();}}),
+      el('input',{value:p.corto||'',onchange:e=>{p.corto=e.target.value;save();}}),
+      el('select',{onchange:e=>{p.tipo=e.target.value;save();renderConfig();}},...['TENS','AUX','ENF','SEC','REEMP'].map(t=>{const o=el('option',{value:t},t==='REEMP'?'Reemplazo':t); if(t===p.tipo)o.selected=true; return o;})),
+      el('select',{onchange:e=>{p.grupo=e.target.value;save();}},...['','A','B'].map(gv=>{const o=el('option',{value:gv},gv||'—'); if(gv===(p.grupo||''))o.selected=true; return o;})),
+      el('label',{},el('input',{type:'checkbox',checked:p.activo,onchange:e=>{p.activo=e.target.checked;save();}})),
+      inc,
+      el('button',{class:'small danger',onclick:()=>{ if (Object.values(S.semanas).some(w=>Object.values(w.asig).includes(p.id))) { toast('Está asignada en alguna semana; desactívala en vez de borrarla.'); return; } C().personas=C().personas.filter(x=>x!==p); save(); renderConfig(); }},'Borrar'));
+    if (p.nota) row.append(el('div',{class:'small muted',style:'grid-column:1/-1'},p.nota));
+    list.append(row);
+  }
+  // reglas
+  const R=C().reglas; const rb=$('#rulesBox'); rb.innerHTML='';
+  const rule=(key,label,desc)=> rb.append(el('label',{class:'row',style:'align-items:flex-start'},el('input',{type:'checkbox',checked:R[key],onchange:e=>{R[key]=e.target.checked;save();toast('Regla guardada. Usa “Regenerar” en Semanas para aplicarla.');}}),el('span',{},el('strong',{},label),el('div',{class:'small muted'},desc))));
+  rule('grupoAFijoPC2','Grupo A fijo en PC2','Las TENS de paliativos alternan CCPP ↔ PC2. El Grupo B alterna PC1 ↔ PC3.');
+  rule('noRepetirServicio','No repetir servicio','Nadie está dos semanas seguidas en la misma área.');
+  rule('pcAlterno','Alternar computador','Cada vez que vuelve a CSV cambia de PC.');
+  rule('seCubreCCPP','SE cubre el PC de CCPP','En los bloques fijos de paliativos, la TENS de sala de espera cubre el PC que queda libre.');
+  rule('seRelevaDesde13','SE pasa a CSV desde las 13:00','La TENS de sala de espera releva almuerzos en CSV por la tarde.');
+  rule('boxRelevaCCPP','BOX releva a CCPP a las 13:00','La TENS de procedimientos cubre paliativos durante el almuerzo de esa TENS.');
+  rule('boxSiempreTens','BOX siempre con TENS','Alerta cuando procedimientos queda sin TENS.');
+  rb.append(el('label',{class:'row'},'Mínimo CSV mañana ',el('input',{type:'number',min:0,max:5,value:R.minCSVManana,style:'width:60px',onchange:e=>{R.minCSVManana=Number(e.target.value);save();}}),' tarde ',el('input',{type:'number',min:0,max:5,value:R.minCSVTarde,style:'width:60px',onchange:e=>{R.minCSVTarde=Number(e.target.value);save();}})));
+  rb.append(el('label',{class:'row'},'Límite orientativo de solicitudes por persona al mes ',el('input',{type:'number',min:0,max:10,value:R.limiteSolicitudes,style:'width:60px',onchange:e=>{R.limiteSolicitudes=Number(e.target.value);save();}})));
+  rb.append(el('label',{class:'row'},'Orden en que se dejan puestos sin TENS si falta gente ',el('input',{value:C().sacrificio.join(', '),style:'width:160px',onchange:e=>{C().sacrificio=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);save();}})));
+  rb.append(el('label',{class:'row'},'Contar equidad desde ',el('input',{type:'date',value:C().contarDesde,onchange:e=>{C().contarDesde=e.target.value;save();}})));
+  // puestos
+  const pt=el('table',{},el('thead',{},el('tr',{},el('th',{},'Puesto'),el('th',{},'Área'),el('th',{},'Rol'),el('th',{},'Almuerzo')))); const ptb=el('tbody');
+  for (const pu of C().puestos) ptb.append(el('tr',{},el('td',{},pu.id,' ',el('span',{class:'small muted'},pu.nombre)),el('td',{},el('span',{class:'pill a-'+pu.area},pu.area)),el('td',{},pu.rol),el('td',{},el('select',{onchange:e=>{pu.almuerzo=e.target.value;save();}},...['13:00','13:30','14:00','14:30'].map(t=>{const o=el('option',{value:t},t+'–'+blkLabel(blkIdx(t)+2)); if(t===pu.almuerzo)o.selected=true; return o;})))));
+  pt.append(ptb); $('#puestosBox').innerHTML=''; $('#puestosBox').append(pt);
+  const cb=$('#ccppBox'); cb.innerHTML='';
+  C().bloquesCCPP.forEach((b,i)=>cb.append(el('div',{class:'row small'},el('span',{},b.dias.map(d=>DOW[d]).join(', ')),el('input',{type:'time',value:b.desde,onchange:e=>{b.desde=e.target.value;save();}}),el('input',{type:'time',value:b.hasta,onchange:e=>{b.hasta=e.target.value;save();}}),el('button',{class:'small danger',onclick:()=>{C().bloquesCCPP.splice(i,1);save();renderConfig();}},'Quitar'))));
+  cb.append(el('div',{class:'row small',style:'margin-top:6px'},el('span',{},'Nuevo:'),...[1,2,3,4,5].map(d=>el('label',{},el('input',{type:'checkbox',class:'nb-d',value:d}),DOW[d])),el('input',{type:'time',id:'nbDesde',value:'14:00'}),el('input',{type:'time',id:'nbHasta',value:'17:00'}),el('button',{class:'small',onclick:()=>{const dias=[...document.querySelectorAll('.nb-d:checked')].map(x=>Number(x.value)); if(!dias.length){toast('Elige al menos un día');return;} C().bloquesCCPP.push({dias,desde:$('#nbDesde').value,hasta:$('#nbHasta').value}); save(); renderConfig();}},'Agregar')));
+  // feriados
+  const ft=el('table'); const ftb=el('tbody'); for (const f of [...C().feriados].sort((a,b)=>a.fecha<b.fecha?-1:1)) ftb.append(el('tr',{},el('td',{},f.icono),el('td',{},fmtD(f.fecha)+' '+f.fecha.slice(0,4)),el('td',{},f.nombre),el('td',{},el('button',{class:'small danger',onclick:()=>{C().feriados=C().feriados.filter(x=>x!==f);save();renderConfig();}},'Quitar'))));
+  ft.append(ftb); $('#ferList').innerHTML=''; $('#ferList').append(ft);
+  // meses
+  const me=$('#mesEnf'); me.innerHTML=''; for (const p of personasRol('ENF')) me.append(el('option',{value:p.id},p.corto)); me.value='fbello';
+  const mt=el('table',{},el('thead',{},el('tr',{},el('th',{},'Mes'),el('th',{},'Viernes sin Rebeca'),el('th',{},'Viernes de llamado'),el('th',{},'Enfermera'),el('th',{})))); const mtb=el('tbody');
+  for (const [k,v] of Object.entries(S.meses).sort()) mtb.append(el('tr',{},el('td',{},k),el('td',{},v.rebeca?fmtD(v.rebeca):'—'),el('td',{},v.llamado?fmtD(v.llamado):'—'),el('td',{},v.enf?nombre(v.enf):'—'),el('td',{},el('button',{class:'small danger',onclick:()=>{delete S.meses[k];save();renderConfig();}},'Quitar'))));
+  mt.append(mtb); $('#mesList').innerHTML=''; $('#mesList').append(mt);
+  // enfermeros
+  const es=$('#enfSel'); if (!es.options.length){ for (const p of personasRol('ENF')) es.append(el('option',{value:p.id},p.nombre)); }
+  loadEnfTxt();
+}
+function loadEnfTxt(){ const pid=$('#enfSel').value, d=$('#enfDia').value; const pl=(C().enfermeros[pid]||{})[d]||[]; $('#enfTxt').value=pl.map(([a,b,l])=>`${a}-${b} ${l}`).join('\n'); }
+
+/* ===================== Vista Datos ===================== */
+function renderDatos(){}
+function exportJSON(){ const txt=JSON.stringify(S,null,1); $('#jsonBox').value=txt; try{ const a=document.createElement('a'); a.href='data:application/json;charset=utf-8,'+encodeURIComponent(txt); a.download=`rotativa-respaldo-${todayISO()}.json`; document.body.append(a); a.click(); a.remove(); toast('Respaldo generado. Si no se descargó, copia el texto de abajo.'); }catch(e){ toast('Copia el texto de abajo como respaldo.'); } }
+function importJSON(txt){ try{ const o=JSON.parse(txt); if (!o.config||!o.semanas) throw new Error('El archivo no parece un respaldo de esta app.'); S=o; S.meses||={}; S.cambios||=[]; S.solicitudes||=[]; S.excepciones||=[]; S.ausencias||=[]; save(); $('#impMsg').textContent='Respaldo importado correctamente.'; $('#impMsg').style.color='var(--ok)'; toast('Importado'); }catch(e){ $('#impMsg').textContent='No se pudo importar: '+e.message; $('#impMsg').style.color='var(--crit)'; } }
+function exportCSV(){ const n=Number($('#wkCount').value); const weeks=[]; for (let i=0;i<n;i++) weeks.push(addDays(wkFrom,7*i)); const lines=[['Puesto',...weeks.map(fmtWeek)].join(';')]; for (const pu of C().puestos) lines.push([pu.id,...weeks.map(w=>nombre(S.semanas[w]?.asig[pu.id]||''))].join(';')); const txt='﻿'+lines.join('\n'); try{ const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(txt); a.download=`rotativa-${wkFrom}.csv`; document.body.append(a); a.click(); a.remove(); }catch(e){} $('#jsonBox').value=txt; toast('CSV generado (también está en el cuadro de texto).'); }
+
+/* ===================== Eventos ===================== */
+function bind(){
+  $('#tabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if (b) showView(b.dataset.v); });
+  $('#wkFrom').addEventListener('change',e=>{ wkFrom=mondayOf(e.target.value||todayISO()); renderSemanas(); });
+  $('#wkCount').addEventListener('change',renderSemanas);
+  $('#btnPrevWk').addEventListener('click',()=>{wkFrom=addDays(wkFrom,-7);renderSemanas();});
+  $('#btnNextWk').addEventListener('click',()=>{wkFrom=addDays(wkFrom,7);renderSemanas();});
+  $('#btnRegen').addEventListener('click',()=>{ const box=$('#wkAlerts'); box.innerHTML=''; box.append(el('div',{class:'confirm'},el('span',{},`Regenerar desde ${fmtWeek(wkFrom)}. ¿Incluir también las semanas editadas a mano?`),el('button',{class:'small',onclick:()=>{regenerarDesde(wkFrom,false);save();renderSemanas();toast('Regenerado (se respetaron las editadas)');}},'Solo automáticas'),el('button',{class:'small danger',onclick:()=>{regenerarDesde(wkFrom,true);save();renderSemanas();toast('Regenerado todo');}},'Todas'),el('button',{class:'small',onclick:renderSemanas},'Cancelar'))); });
+  for (const id of ['#btnPrintWk','#btnPrintMes','#btnPrintDia']) $(id).addEventListener('click',()=>{ try{ window.print(); }catch(e){} toast('Si no se abre el diálogo de impresión, usa el archivo descargado (fuera de Claude).'); });
+  $('#btnPrevMes').addEventListener('click',()=>{ const [y,m]=mesCur.split('-').map(Number); const d=new Date(y,m-2,1); mesCur=toISO(d).slice(0,7); renderMes(); });
+  $('#btnNextMes').addEventListener('click',()=>{ const [y,m]=mesCur.split('-').map(Number); const d=new Date(y,m,1); mesCur=toISO(d).slice(0,7); renderMes(); });
+  $('#mesModo').addEventListener('change',renderMes); $('#mesPersona').addEventListener('change',renderMes);
+  $('#diaFecha').addEventListener('change',e=>{ diaCur=e.target.value||todayISO(); renderDia(); });
+  $('#btnPrevDia').addEventListener('click',()=>{ do{ diaCur=addDays(diaCur,-1);}while(dow(diaCur)===0||dow(diaCur)===6); renderDia(); });
+  $('#btnNextDia').addEventListener('click',()=>{ do{ diaCur=addDays(diaCur,1);}while(dow(diaCur)===0||dow(diaCur)===6); renderDia(); });
+  $('#diaVerEnf').addEventListener('change',renderDia); $('#diaVerSec').addEventListener('change',renderDia);
+  $('#fAus').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const desde=f.get('desde'), hasta=f.get('hasta'); if (hasta<desde){ toast('La fecha “hasta” es anterior a “desde”.'); return; } S.ausencias.push({id:uid(),persona:f.get('persona'),sigla:f.get('sigla'),desde,hasta,nota:f.get('nota')}); S.cambios.unshift({fecha:todayISO(),semana:mondayOf(desde),texto:`Ausencia ${f.get('sigla')} de ${nombre(f.get('persona'))} ${fmtD(desde)} → ${fmtD(hasta)}`}); save(); e.target.reset(); renderAusencias(); toast('Ausencia registrada'); });
+  $('#fExc').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); if (f.get('dia')==='f'&&!f.get('fecha')){ toast('Indica la fecha.'); return; } S.excepciones.push({id:uid(),persona:f.get('persona'),dia:f.get('dia'),fecha:f.get('fecha'),desde:f.get('desde'),hasta:f.get('hasta'),motivo:f.get('motivo')}); save(); renderAusencias(); toast('Excepción registrada'); });
+  $('#fSol').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const semana=mondayOf(f.get('semana')); S.solicitudes.push({id:uid(),persona:f.get('persona'),semana,tipo:f.get('tipo'),area:f.get('area'),texto:f.get('texto')}); save(); renderAusencias(); toast('Solicitud registrada. Regenera la semana para que se considere.'); });
+  $('#fSwap').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const w=mondayOf(f.get('semana')); const a=f.get('a'), b=f.get('b'); const ws=S.semanas[w]; if (!ws){ toast('Esa semana no está generada.'); return; } const pa=puestoDe(w,a), pb=puestoDe(w,b); if (!pa||!pb){ toast('Ambas personas deben tener puesto esa semana.'); return; } if (a===b) return; ws.asig[pa]=b; ws.asig[pb]=a; ws.manual=true; S.cambios.unshift({fecha:todayISO(),semana:w,texto:`Cambio entre ${nombre(a)} (${pa}) y ${nombre(b)} (${pb})${f.get('motivo')?' · '+f.get('motivo'):''}`}); save(); renderAusencias(); toast('Cambio registrado'); });
+  $('#btnAddPerson').addEventListener('click',()=>{ C().personas.push({id:uid(),nombre:'Nueva persona',corto:'Nueva',tipo:'TENS',grupo:'B',activo:true}); save(); renderConfig(); });
+  $('#fFer').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); C().feriados=C().feriados.filter(x=>x.fecha!==f.get('fecha')); C().feriados.push({fecha:f.get('fecha'),nombre:f.get('nombre'),icono:f.get('icono')}); save(); e.target.reset(); renderConfig(); });
+  $('#fMes').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); const k=f.get('mes'); S.meses[k]={rebeca:f.get('rebeca')||'',llamado:f.get('llamado')||'',enf:f.get('enf')}; save(); renderConfig(); toast('Guardado'); });
+  $('#enfSel').addEventListener('change',loadEnfTxt); $('#enfDia').addEventListener('change',loadEnfTxt);
+  $('#btnEnfSave').addEventListener('click',()=>{ const pid=$('#enfSel').value, d=$('#enfDia').value; const lines=$('#enfTxt').value.split('\n').map(s=>s.trim()).filter(Boolean); const out=[]; for (const l of lines){ const m=l.match(/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})\s+(.+)$/); if (!m){ toast('Línea no válida: '+l); return; } out.push([m[1].padStart(5,'0'),m[2].padStart(5,'0'),m[3]]); } C().enfermeros[pid] ||= {}; C().enfermeros[pid][d]=out; save(); toast('Guardado'); });
+  $('#btnExport').addEventListener('click',exportJSON);
+  $('#btnCopyJson').addEventListener('click',()=>{ const txt=JSON.stringify(S); $('#jsonBox').value=txt; const done=()=>toast('JSON copiado'); const fb=()=>{ $('#jsonBox').select(); toast('Selecciona y copia el texto del cuadro'); }; try{ navigator.clipboard.writeText(txt).then(done,fb);}catch(e){fb();} });
+  $('#impFile').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>importJSON(r.result); r.readAsText(f); });
+  $('#btnImportTxt').addEventListener('click',()=>importJSON($('#jsonBox').value));
+  $('#btnCsv').addEventListener('click',exportCSV);
+  $('#btnResetAsk').addEventListener('click',()=>{$('#resetConfirm').hidden=false;});
+  $('#btnResetNo').addEventListener('click',()=>{$('#resetConfirm').hidden=true;});
+  $('#btnResetYes').addEventListener('click',()=>{ S=DEFAULT_STATE(); try{localStorage.removeItem(KEY);}catch(e){} save(); $('#resetConfirm').hidden=true; toast('Datos iniciales restablecidos'); showView('semanas'); });
+  window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if (['semanas','mes','dia','ausencias','config','datos'].includes(h) && h!==view) showView(h); });
+}
+
+/* ===================== Inicio ===================== */
+load(); bind();
+{ const h=(location.hash||'').slice(1); showView(['semanas','mes','dia','ausencias','config','datos'].includes(h)?h:'semanas'); }
+
+</script>
+</body>
+</html>
