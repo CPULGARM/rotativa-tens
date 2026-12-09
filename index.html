@@ -182,11 +182,10 @@ body.consulta .edit-only{display:none!important}
 <!-- ===== CONSULTAS ===== -->
 <section class="view" id="v-consultas" hidden>
   <div class="card">
-    <div class="row"><label>Soy <select id="qPersona"></select></label><span class="small muted">Las respuestas salen directo de la rotación; siempre la misma respuesta para la misma pregunta.</span></div>
+    <div class="row"><label>Soy <select id="qPersona"></select></label><span class="small muted">Elige tu nombre y toca una pregunta. Las respuestas salen directo de la rotación publicada.</span></div>
     <div class="row" style="margin-top:8px" id="qQuick"></div>
-    <form id="fQ" class="row" style="margin-top:8px"><input id="qText" placeholder="Ej.: ¿dónde estoy el jueves? · ¿quién está en BOX mañana? · ¿cuándo me toca sala de espera?" style="flex:1;min-width:220px"><button class="primary" type="submit">Preguntar</button></form>
   </div>
-  <div class="card"><div id="qLog" class="chat"><p class="muted small">Escribe una pregunta o usa los botones.</p></div></div>
+  <div class="card"><div id="qLog" class="chat"><p class="muted small">Toca una de las preguntas de arriba.</p></div></div>
 </section>
 
 <!-- ===== SEMANAS ===== -->
@@ -427,7 +426,7 @@ body.consulta .edit-only{display:none!important}
 const ENF_PLANTILLAS = {"rebeca":{"1":[["08:30","13:00","Visita Domiciliaria"],["13:00","13:30","GESTIÓN DE CASO"],["14:00","17:00","Visita Domiciliaria"],["17:00","17:30","GESTIÓN DE CASO"]],"2":[["08:30","10:30","Contacto telefónico"],["10:30","11:30","Consulta Nueva"],["11:30","13:30","Consulta Control"],["14:00","14:30","Contacto telefónico"],["14:30","16:30","Consulta Control"],["16:30","17:30","GESTIÓN DE CASO"]],"3":[["08:30","09:00","Contacto telefónico"],["09:00","10:00","Reunión Clínica"],["10:00","10:30","Contacto telefónico"],["10:30","11:30","Consulta Nueva"],["11:30","13:30","Consulta Control"],["14:00","14:30","Contacto telefónico"],["14:30","16:30","Consulta Control"],["16:30","17:30","GESTIÓN DE CASO"]],"4":[["08:30","13:30","Fuero Gremial"],["14:00","17:30","Fuero Gremial"]],"5":[["08:30","09:30","Contacto telefónico"],["09:30","10:30","Consulta Nueva"],["10:30","13:00","Consulta Control"],["13:00","13:30","Fuero Gremial"],["14:00","15:30","Fuero Gremial"],["15:30","16:30","Reunión Técnica Administrativa"]]},"camila":{"1":[["08:00","10:00","Contacto telefónico"],["10:00","11:00","Consulta nueva"],["11:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"2":[["08:00","09:30","Contacto telefónico"],["09:30","10:30","Consulta nueva"],["10:30","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"3":[["08:00","09:00","Contacto telefónico"],["09:00","10:00","Reunión Clínica"],["10:00","10:30","Contacto telefónico"],["10:30","11:00","Consulta Control"],["11:00","12:00","Consulta Nueva"],["12:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"4":[["08:00","10:00","Contacto telefónico"],["10:00","11:00","Consulta nueva"],["11:00","13:00","Consulta Control"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:30","Consulta Control"],["15:30","16:00","GESTIÓN DE CASOS"]],"5":[["08:00","08:30","GESTIÓN DE CASOS"],["08:30","13:00","Visita Domiciliaria"],["13:30","14:00","GESTIÓN DE CASOS"],["14:00","15:00","Reunión Técnica Administrativa"]]},"dtapia":{"1":[["08:00","09:30","DAI-TRC"],["09:30","13:00","TERAPIA BIOLÓGICA"],["13:00","14:00","ASMA"],["14:30","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"2":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"3":[["08:00","10:00","MARCAPASOS CONTROL 15 DÍAS"],["10:00","12:30","MARCAPASOS REPETIDO"],["12:30","13:30","GESTIÓN DE CASO DAI-TRC"],["14:00","15:00","MARCAPASOS REPETIDO"],["15:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"4":[["08:00","09:30","REUNIÓN CLÍNICA ASMA"],["09:30","12:00","TERAPIA BIOLÓGICA"],["12:00","13:00","ASMA"],["13:30","14:30","TERAPIA BIOLÓGICA"],["14:30","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"5":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","14:00","ATENCIÓN DE ENLACE"],["14:30","15:00","HOLTER"],["15:00","16:00","Reunión Técnica Administrativa"]]},"spaez":{"1":[["07:00","09:30","HOLTER"],["09:30","10:30","DAI-TRC NUEVA"],["10:30","13:00","DAI-TRC REPETIDA"],["13:30","14:00","GESTIÓN DE CASO DAI-TRC"],["14:00","15:30","DAI-TRC REPETIDA"],["15:30","16:00","GESTIÓN DE CASO DAI-TRC"]],"2":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","09:30","DAI-TRC NUEVA"],["09:30","12:30","DAI-TRC REPETIDA"],["12:30","13:00","GESTIÓN DE CASO DAI-TRC"],["13:30","14:00","MARCAPASO NUEVO"],["14:00","15:00","MARCAPASO REPETIDO"],["15:00","16:00","GESTIÓN DE CASO MCP"]],"3":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","09:30","DAI-TRC NUEVA"],["09:30","12:00","DAI-TRC REPETIDA"],["12:00","13:00","TELEMEDICINA DAI-TRC"],["13:30","14:00","GESTIÓN DE CASO DAI-TRC"],["14:00","15:00","TELEMEDICINA DAI-TRC"],["15:00","16:00","GESTIÓN DE CASO DAI-TRC"]],"4":[["07:00","08:30","Interconsulta en sala MCP"],["08:30","10:30","TBC"],["10:30","11:00","GESTIÓN DE CASO TBC"],["11:00","13:00","Reunión Clínica TBC"],["13:30","16:00","GESTIÓN DE CASO TBC"]],"5":[["08:00","09:30","Interconsulta en sala MCP"],["09:30","13:00","HOLTER"],["13:30","15:00","HOLTER"],["15:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]},"fbello":{"1":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA POA"],["11:00","12:00","GESTIÓN DE CASO POA"],["12:00","13:30","Reunión Clínica FQ"],["14:00","15:30","CONSULTA CCPP"],["15:30","17:00","GESTÓN DE CASO CCPP"]],"2":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA FQ"],["11:00","13:30","GESTIÓN DE CASO FQ"],["14:00","15:30","CONSULTA POA"],["15:30","17:00","GESTIÓN DE CASO POA"]],"3":[["08:00","14:00","CONSULTA HAP"],["14:30","17:00","GESTIÓN DE CASO HAP"]],"4":[["08:00","09:00","GESTIÓN DE CASO FQ"],["09:00","11:00","CONSULTA FQ"],["11:00","13:30","GESTIÓN DE CASO FQ"],["14:00","15:30","CONSULTA CCPP"],["15:30","17:00","GESTÓN DE CASO CCPP"]],"5":[["08:00","09:30","GESTÓN DE CASO CCPP"],["09:30","10:30","CONSULTA FQ"],["10:30","13:30","GESTIÓN DE CASO HAP"],["14:00","15:00","GESTIÓN DE CASO HAP"],["15:00","16:00","Reunión Técnica Administrativa"]]},"msoto":{"1":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"2":[["08:00","10:00","MARCAPASOS CONTROL 15 DÍAS"],["10:00","13:00","MARCAPASOS REPETIDO"],["13:00","13:30","GESTIÓN DE CASO MCP"],["14:00","16:30","MARCAPASOS REPETIDO"],["16:30","17:00","GESTIÓN DE CASO MCP"]],"3":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN DE CASO MCP"]],"4":[["08:00","11:00","ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA"],["11:00","12:30","CURACIÓN"],["12:30","13:30","ATENCIÓN DE ENLACE"],["14:00","16:00","ATENCIÓN DE ENLACE"],["16:00","17:00","GESTIÓN TERAPIA BIOLÓGICA"]],"5":[["08:00","09:00","HOLTER"],["09:00","11:00","MARCAPASOS CONTROL 15 DÍAS"],["11:00","14:00","MARCAPASOS REPETIDO"],["14:30","15:00","REVISIÓN CARRO DE PARO"],["15:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]},"fpulgar":{"1":[["08:00","09:00","REUNIÓN CLÍNICA FP"],["09:00","12:30","CONSULTA FP"],["12:30","13:00","GESTIÓN DE CASO FP"],["13:30","15:00","GESTIÓN DE CASO FP"],["15:00","16:00","CONSULTA POA"],["16:00","17:00","GESTIÓN DE CASO POA"]],"2":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"3":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"4":[["09:00","12:00","CONSULTA FP"],["12:00","13:00","GESTIÓN DE CASO FP"],["13:30","14:30","GESTIÓN DE CASO FP"],["14:30","16:00","CONSULTA POA"],["16:00","18:00","GESTIÓN DE CASO POA"]],"5":[["08:00","09:00","REUNIÓN CLÍNICA POA"],["09:00","12:30","GESTIÓN DE CASO POA"],["13:00","14:00","GESTIÓN CUIDADO DE LA PIEL"],["14:00","16:00","REUNIÓN TÉCNICA ADMINISTRATIVA"]]}};
 
 const DEFAULT_CONFIG = () => ({
-  version: 4,
+  version: 6,
   inicio: '2026-12-14',
   contarDesde: '2026-12-14',
   personas: [
@@ -458,8 +457,8 @@ const DEFAULT_CONFIG = () => ({
     {id:'SE', nombre:'Sala de espera', area:'SE', rol:'TENS', almuerzo:'14:00'},
     {id:'BOX', nombre:'Box de procedimientos', area:'BOX', rol:'TENS', almuerzo:'13:00'},
     {id:'CCPP', nombre:'Cuidados paliativos', area:'CCPP', rol:'TENS', almuerzo:'14:00'},
-    {id:'AUX_CSV', nombre:'Auxiliar · CSV', area:'CSV', rol:'AUX', almuerzo:'13:00'},
-    {id:'AUX_BOX', nombre:'Auxiliar · BOX', area:'BOX', rol:'AUX', almuerzo:'14:00'},
+    {id:'AUX_CSV', nombre:'Auxiliar de servicio · CSV', area:'CSV', rol:'AUX', almuerzo:'13:00'},
+    {id:'AUX_BOX', nombre:'Auxiliar de servicio · BOX', area:'BOX', rol:'AUX', almuerzo:'14:00'},
     {id:'REC', nombre:'Recepción policlínico', area:'REC', rol:'SEC', almuerzo:'13:00'},
     {id:'SEC_CCPP', nombre:'Secretaria · CCPP', area:'CCPP', rol:'SEC', almuerzo:'14:00'},
   ],
@@ -564,6 +563,12 @@ function migrar(){
   }
   if ((c.version||1)<3){ c.reglas.seAlmuerza15=false; c.version=3; }
   if ((c.version||1)<4){ c.reglas.relevoCCPP='PC2'; c.reglas.boxRelevaCCPP=false; c.version=4; }
+  if ((c.version||1)<5){ for (const pu of c.puestos){ if (pu.id==='AUX_CSV') pu.nombre='Auxiliar de servicio · CSV'; if (pu.id==='AUX_BOX') pu.nombre='Auxiliar de servicio · BOX'; } c.version=5; }
+  if ((c.version||1)<6){ // corrige semanas acordadas guardadas mal en versiones anteriores
+    const ds=DEFAULT_STATE().semanas; let cambio=false;
+    for (const [k,v] of Object.entries(ds)){ const cur=S.semanas[k]; if (!cur || JSON.stringify(cur.asig)!==JSON.stringify(v.asig) || !cur.fija){ S.semanas[k]=JSON.parse(JSON.stringify(v)); cambio=true; } }
+    if (cambio){ for (const k of Object.keys(S.semanas)){ if (k>'2026-12-14' && !S.semanas[k].manual) delete S.semanas[k]; } (S.cambios||=[]).unshift({fecha:todayISO(),semana:'2026-12-07',texto:'Corrección automática: semanas del 7 y 14 de diciembre restauradas a lo acordado'}); }
+    c.version=6; }
   c.reglas.relevoCCPP ||= (c.reglas.boxRelevaCCPP ? 'BOX' : 'PC2');
   for (const x of (S.excepciones||[])){ if (!x.tipo){ if (x.desde<='08:00' && x.hasta<'17:00'){ x.tipo='horario'; } else if (x.hasta>='17:00'){ x.tipo='horario'; x.hasta=x.desde; x.desde='08:00'; } else x.tipo='ausencia'; } }
   c.cicloBOrden ||= d.cicloBOrden; c.reglas.cicloB ??= true; c.reglas.seAlmuerza15 ??= false; S.apoyosBox ||= []; c.github ||= d.github; c.pestanasEquipo ||= d.pestanasEquipo;
@@ -900,7 +905,7 @@ function renderSemanas(){
   const tbl=el('table'); const thead=el('thead'); const tr=el('tr',{},el('th',{class:'lbl'},'Puesto'));
   for (const w of weeks){ const fer=[0,1,2,3,4].map(i=>feriado(addDays(w,i))).filter(Boolean); tr.append(el('th',{}, el('div',{},fmtWeek(w)), fer.length?el('div',{class:'small muted'},fer.map(f=>f.icono+' '+DOW[dow(f.fecha)]).join(' ')):null, S.semanas[w]?.nota?el('div',{class:'small muted'},S.semanas[w].nota):null)); }
   thead.append(tr); tbl.append(thead); const tb=el('tbody');
-  const groups=[['TENS','TENS'],['AUX','Auxiliares'],['SEC','Secretarias']];
+  const groups=[['TENS','TENS'],['AUX','Auxiliares de servicio'],['SEC','Secretarias']];
   for (const [rol,lab] of groups){
     tb.append(el('tr',{class:'grp'},el('td',{class:'lbl grp',colspan:weeks.length+1},lab)));
     for (const pu of puestosRol(rol)){
@@ -1028,7 +1033,7 @@ function compartirImagenMes(){
 }
 function dibujarSemanas(){
   const n=Number($('#wkCount').value); const weeks=[]; for (let i=0;i<n;i++) weeks.push(addDays(wkFrom,7*i)); asegurarSemanas(weeks[weeks.length-1]);
-  const grupos=[['TENS','TENS'],['AUX','Auxiliares'],['SEC','Secretarias']];
+  const grupos=[['TENS','TENS'],['AUX','Auxiliares de servicio'],['SEC','Secretarias']];
   const filas=[]; for (const [rol,lab] of grupos){ filas.push({grupo:lab}); for (const pu of puestosRol(rol)){ if (pu.id==='SEC_CCPP' && !weeks.some(w=>S.semanas[w]?.asig[pu.id])) continue; filas.push({pu}); } }
   const labW=300, colW=Math.max(150, Math.min(230, Math.floor(1500/n))), mx=20, headH=100, thH=70, rowH=46, grpH=34;
   const W=mx*2+labW+n*colW; const H=headH+thH+filas.reduce((s,f)=>s+(f.grupo?grpH:rowH),0)+mx;
@@ -1071,7 +1076,7 @@ function renderDia(){
   tbl.append(el('thead',{},tr)); const tb=el('tbody');
   let lastTipo=null;
   for (const r of g.rows){ const p=persona(r.persona); if (p.tipo==='ENF'&&!verEnf) continue; if (p.tipo==='SEC'&&!verSec) continue;
-    if (p.tipo!==lastTipo){ tb.append(el('tr',{class:'grp'},el('td',{class:'lbl grp',colspan:NB+2},{TENS:'TENS',REEMP:'Reemplazos',AUX:'Auxiliares',ENF:'EU (enfermeros)',SEC:'Secretarias'}[p.tipo]))); lastTipo=p.tipo; }
+    if (p.tipo!==lastTipo){ tb.append(el('tr',{class:'grp'},el('td',{class:'lbl grp',colspan:NB+2},{TENS:'TENS',REEMP:'Reemplazos',AUX:'Auxiliares de servicio',ENF:'EU (enfermeros)',SEC:'Secretarias'}[p.tipo]))); lastTipo=p.tipo; }
     const row=el('tr',{},el('td',{class:'lbl'},p.corto,p.grupo?el('span',{class:'badge',style:'margin-left:4px'},p.grupo):null),el('td',{},r.puesto?el('span',{class:'pill a-'+areaDe(r.puesto)},r.puesto.replace('AUX_','').replace('SEC_','')):el('span',{class:'muted small'},p.tipo==='ENF'?'fijo':'—')));
     let i=0; while (i<NB){ const c=r.cells[i]; let j=i+1; while (j<NB && r.cells[j].t===c.t && r.cells[j].label===c.label && r.cells[j].area===c.area) j++;
       const cls='blk a-'+(c.area||'none'); const lab = c.t==='none'?'': (c.t==='fer'? c.label : (c.t==='enf'||c.t==='llamado') ? c.label.replace(/GESTIÓN DE CASOS?/i,'Gestión').replace(/ADMINISTRACIÓN DE MEDICAMENTO Y CONSULTA/i,'Box · medicamentos').replace(/Reunión Técnica Administrativa/i,'Reunión técnica').slice(0,22) : c.label);
@@ -1262,7 +1267,7 @@ let qLog=[];
 function renderConsultas(){
   const sel=$('#qPersona'); if (!sel.options.length){ sel.append(el('option',{value:''},'— elegir —')); for (const p of C().personas.filter(p=>p.activo&&['TENS','AUX','ENF','SEC','REEMP'].includes(p.tipo))) sel.append(el('option',{value:p.id},p.nombre)); try{ const v=localStorage.getItem(KEY+'_yo'); if (v && persona(v)) sel.value=v; }catch(e){} }
   const quick=$('#qQuick'); quick.innerHTML='';
-  for (const q of ['¿Dónde estoy hoy?','¿Dónde estoy mañana?','Mi semana','La próxima semana','Mi mes','¿A qué hora almuerzo hoy?','¿Cuándo me toca sala de espera?','¿Quién está en BOX hoy?','¿Quién está de llamado hoy?','Ayuda']) quick.append(el('button',{class:'chip',type:'button',onclick:()=>preguntar(q)},q));
+  for (const q of ['¿Dónde estoy hoy?','¿Dónde estoy mañana?','Mi semana','La próxima semana','Mi mes','¿A qué hora almuerzo hoy?','¿Cuándo me toca sala de espera?','¿Quién está en BOX hoy?','¿Quién está de llamado hoy?','¿Quién falta hoy?']) quick.append(el('button',{class:'chip',type:'button',onclick:()=>preguntar(q)},q));
 }
 function preguntar(q){
   const sel=$('#qPersona'); const pid=sel.value||null; try{ localStorage.setItem(KEY+'_yo',pid||''); }catch(e){}
@@ -1310,7 +1315,6 @@ function bind(){
   $('#btnResetAsk').addEventListener('click',()=>{$('#resetConfirm').hidden=false;});
   $('#btnResetNo').addEventListener('click',()=>{$('#resetConfirm').hidden=true;});
   $('#btnResetYes').addEventListener('click',()=>{ S=DEFAULT_STATE(); try{localStorage.removeItem(KEY);}catch(e){} save(); $('#resetConfirm').hidden=true; toast('Datos iniciales restablecidos'); showView('semanas'); });
-  $('#fQ').addEventListener('submit',e=>{ e.preventDefault(); const q=$('#qText').value.trim(); if (!q) return; preguntar(q); $('#qText').value=''; });
   $('#qPersona').addEventListener('change',()=>{ try{ localStorage.setItem(KEY+'_yo',$('#qPersona').value||''); }catch(e){} });
   $('#fGh').addEventListener('submit',e=>{ e.preventDefault(); const f=new FormData(e.target); S.config.github={owner:(f.get('owner')||'').trim(),repo:(f.get('repo')||'').trim(),branch:(f.get('branch')||'main').trim()||'main',path:'datos.json'}; try{ localStorage.setItem(GH_TOKEN_KEY,(f.get('token')||'').trim()); }catch(e){} save(true); toast('Configuración de GitHub guardada'); });
   $('#btnGhSave').addEventListener('click',ghGuardar); $('#btnGhLoad').addEventListener('click',ghCargar);
